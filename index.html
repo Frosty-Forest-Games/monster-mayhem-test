@@ -603,11 +603,13 @@ const Sfx = (() => {
   let ac = null, master = null, sfxBus = null, musicBus = null, muted = false, paused = false;
   const lastPlay = {};
   const LIMIT = { hit: 0.09, boom: 0.12, zap: 0.08, coin: 0.06, click: 0.03 };
+  // Called on every tap/click/key: the first one creates the context; later ones resume it if the browser started it
+  // suspended (a touch pointerdown isn't a user gesture yet) or iOS interrupted it (a call, Siri, switching apps).
   function init() {
-    if (ac) return;
+    if (ac) { if (!paused && ac.state !== 'running' && ac.state !== 'closed') try { ac.resume().catch(() => {}); } catch (e) {} return; }
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
-      master = ac.createGain(); master.gain.value = 0.55; master.connect(ac.destination);
+      master = ac.createGain(); master.gain.value = muted ? 0 : 0.55; master.connect(ac.destination);   // M pressed before the first click
       sfxBus = ac.createGain(); sfxBus.gain.value = 0.8; sfxBus.connect(master);
       musicBus = ac.createGain(); musicBus.gain.value = 0.22; musicBus.connect(master);
       Music.start();
@@ -1173,7 +1175,8 @@ const Music = (() => {
 //      - nothing is sent before the player's first input (gameplayStart comes on the first click/tap/key);
 //      - any pop-up, dialog, sticky note, Monster-dex, tutorial spotlight or the pause screen open -> gameplayStop();
 //      - all of them closed again -> commercialBreak() (Poki decides whether an ad plays), then gameplayStart();
-//      - the same event is never sent twice in a row, and nothing is sent while an ad is playing.
+//      - the same event is never sent twice in a row, no gameplayStop comes before the first gameplayStart, and nothing
+//        is sent while an ad is playing.
 //  * Rewarded ads: Poki.rewarded() -> PokiSDK.rewardedBreak(); the reward is given only when it resolves true.
 //    No commercialBreak right after a rewarded break: back to the game straight away.
 //  * During every ad (rewarded or interstitial): R.ad is set, which pauses the simulation and blocks all input,
@@ -1217,7 +1220,7 @@ const Poki = (() => {
     const want = menuOpen() ? 'stop' : 'start';
     if (want === 'stop') noBreak = false;    // a new pop-up after a reward: its close is a natural break again
     if (want === last) return;
-    if (want === 'stop') { send('stop'); return; }
+    if (want === 'stop') { if (last === 'start') send('stop'); return; }   // nothing to stop before the first start (a first tap that opens a pop-up)
     // back to gameplay: after a pop-up/menu/pause closed, an interstitial may play first
     if (last === 'stop' && !noBreak && has()) {
       R.ad = { kind: 'break', started: false };
@@ -9926,9 +9929,12 @@ const ArtV2 = (() => {
   // ---------------------------------------------------------------- pictures
   const IMG = {}, LV = {}, PLACE = new Map();   // IMG[key] = { im, e }; LV[lv] = { base, atk, forms: { form: key } }
   let decoding = 0, ready = false;   // decoding: sets of pictures still decoding
-  function flush() {   // sprite / mask / mutant caches may hold the fallback art for a level whose pictures just arrived
-    if (typeof SPRITES !== 'undefined') SPRITES.clear();
-    if (typeof MASKS !== 'undefined') MASKS.clear();
+  function flush(lvs) {   // sprite / mask / mutant caches may hold the fallback art for the levels whose pictures just arrived
+    if (!lvs.size) return;
+    // only those levels' entries (keys start with "lv|"): clearing everything made every monster on screen redraw from
+    // scratch after each of the ~50 packs
+    for (const m of [typeof SPRITES !== 'undefined' && SPRITES, typeof MASKS !== 'undefined' && MASKS]) if (m)
+      for (const k of [...m.keys()]) if (lvs.has(+k.split('|')[0])) m.delete(k);
     if (typeof MutantArt !== 'undefined') MutantArt.clear();
   }
   // decode a set of pictures; they go live together once all of them have decoded
@@ -9944,7 +9950,7 @@ const ArtV2 = (() => {
         PLACE.delete(k); lvs.add(e.lv);
       }
       for (const lv of lvs) patchAtk(lv);
-      flush(); if (done) done();
+      flush(lvs); if (done) done();
     };
     if (!left) return live();
     for (const k of keys) {
@@ -11935,6 +11941,8 @@ function partDue() {
 }
 function updateCompanions(dt) {
   const st = S.comp;
+  // a transport waiting on a road that was replaced (the laser can finish a boss early: a new road) would block parts forever
+  if (st.pending && !S.cities.some(c => c.enc.some(e => e.transport))) st.pending = false;
   if (!compMilestone() || st.parts >= 3 || st.pending) return;
   if (st.due == null) st.due = partDue();
   if (S.activeTime < st.due) return;
@@ -12102,7 +12110,7 @@ function pullLever() {
   R.leverT = R.t; R.laserTargeting = true; Sfx.play('laserCharge');
 }
 function fireLaserAt(c, e) {
-  if (S.laser.shots <= 0 || !activeMon(c) || c.enc.indexOf(e) < 0) return;
+  if (S.laser.shots <= 0 || !activeMon(c) || c.enc.indexOf(e) < 0 || (c._.laser && !c._.laser.hit)) return;   // one shot in flight per city
   S.laser.shots--; R.laserTargeting = false;
   c._.laser = { t: 0, e, hit: false, color: LZ().color };
   for (const cc of S.cities) cc._.shake = Math.max(cc._.shake, cc === c ? 0 : 3);
@@ -12178,11 +12186,15 @@ function labUpgradeState() {
   const price = labPriceOf(S.lab + 1);
   return { q, d, price, done: d, afford: S.coins >= price };
 }
+// The upgrade's rewards (bonus coins, lifted monsters, head start) come when its animation ends: settle one still running
+// before a second upgrade or before the page is left, or they would be lost.
+function settleLabUpgrade() { if (R.labFx && R.labFx.upT > 0) { R.labFx.upT = 0; finishLabUpgradeFx(); } }
 function clickUpgrade() {
   const st = labUpgradeState();
   if (st.max) return;
   if (!st.done) { R.sticky = true; Sfx.play('click'); return; }
   if (!st.afford) { spawn(R.fx, { type: 'msg', text: 'NOT ENOUGH COINS!', x: UPG.x + UPG.w / 2, y: UPG.y - 10, vy: -30, life: 1.2 }); Sfx.play('fail'); return; }
+  settleLabUpgrade();
   S.coins -= st.price; S.made = 0; R.labFx = { upT: 2.6, fromLab: S.lab };
   S.lab++;
   villainDo('rub', 'Machines... ACTIVATE!', 2.6); Sfx.play('upgrade');
@@ -13059,6 +13071,7 @@ function gatePic(key, k = 2) {
       circ(0, 0, 28, null, 3);
     }
   } finally { ctx = old; }
+  if (base) for (const k of GATE_PICS.keys()) if (typeof k === 'string' && k.startsWith('base')) GATE_PICS.delete(k);   // one per lab and view scale: a resized window must not pile them up
   GATE_PICS.set(key, c); return c;
 }
 function drawGate(Lab, t, cx, cy) {
@@ -15829,6 +15842,9 @@ cv.addEventListener('pointerdown', e => {
   const p = toLogical(e); R.ptr = p;
   // pop-ups, dialogs, the dex and the ad panel are drawn in their own frame (centred on 800, 450; scaled to fit a phone)
   if (R.ad) { if (R.ad.kind === 'sim' && R.adCancel && inR(toOv('ad', p), R.adCancel)) finishAd(false); return; }   // no input during an ad
+  // a second finger while one drags is ignored (it used to start a second drag and leave the first monster hidden); a new
+  // primary pointer means the drag's release was lost: the held monster goes back first
+  if (R.drag) { if (!e.isPrimary && e.pointerId !== R.drag.pid) return; returnDrag(); R.drag = null; }
   Sfx.init();
   if (R.popups.length) { popupClick(toOv('popup', p)); return; }
   if (R.spot) { spotClick(p); return; }                 // tutorial spotlight: only the highlighted button works
@@ -15838,7 +15854,7 @@ cv.addEventListener('pointerdown', e => {
   if (R.dex) { dexClick(toOv('dex', p)); return; }
   if (R.laserTargeting) {   // tap a crosshair to fire; the lever toggles; anything else cancels
     for (let k = R.laserHits.length - 1; k >= 0; k--) if (inR(p, R.laserHits[k].r)) { R.laserHits[k].fn(); return; }
-    const lh = topHit(p); if (lh && inR(p, leverRect())) { lh.fn(); return; }
+    if (inR(p, leverRect())) { pullLever(); return; }   // the lever toggles (on phones the doctor's tap area overlaps it)
     R.laserTargeting = false; return;
   }
   if (R.ret) { R.ret.m._hidden = false; R.ret = null; }
@@ -15855,13 +15871,15 @@ cv.addEventListener('pointerdown', e => {
     const m = srcMon(src);
     const sc = vatScale(m.lv) * (LAY.portrait ? 1.7 : 1.15), hh = MonsterArt.NAT[m.lv - 1][1] * sc;
     // under a finger the monster rides just above the fingertip, so the finger never hides it
-    R.drag = { m, src, x: p.x, y: p.y, sc, off: e.pointerType === 'touch' ? -16 / view.s : hh * 0.5, vx: 0 };
+    R.drag = { m, src, pid: e.pointerId, x: p.x, y: p.y, sc, off: e.pointerType === 'touch' ? -16 / view.s : hh * 0.5, vx: 0 };
     m._hidden = true;
     try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   }
 });
+// only the finger (or mouse) that started a drag moves and ends it
+const otherPtr = e => R.drag && R.drag.pid != null && e.pointerId !== R.drag.pid;
 cv.addEventListener('pointermove', e => {
-  if (!S) return;
+  if (!S || otherPtr(e)) return;
   const p = toLogical(e); R.ptr = p;
   if (R.drag) { R.drag.vx = p.x - R.drag.x; R.drag.x = p.x; R.drag.y = p.y; cv.style.cursor = 'grabbing'; return; }
   if (modalOpen() || R.userPaused || R.popups.length || R.spot) { R.hover = null; cv.style.cursor = 'pointer'; return; }
@@ -15872,12 +15890,14 @@ cv.addEventListener('pointermove', e => {
   cv.style.cursor = h ? h.cursor : R.hover ? 'grab' : R.laserTargeting ? 'crosshair' : 'default';
 });
 function endDrag(e) {
-  if (!R.drag) return;
+  if (!R.drag || otherPtr(e)) return;
   const p = toLogical(e); R.drag.x = p.x; R.drag.y = p.y;
   drop(p); R.drag = null; cv.style.cursor = 'default';
 }
 cv.addEventListener('pointerup', endDrag);
-cv.addEventListener('pointercancel', () => { if (R.drag) { returnDrag(); R.drag = null; } });
+cv.addEventListener('pointercancel', e => { if (R.drag && !otherPtr(e)) { returnDrag(); R.drag = null; } });
+// iOS / Android count a touch as a user gesture only when it ends: unlock (or resume) the audio there too
+for (const ev of ['pointerup', 'touchend']) addEventListener(ev, () => { if (S && !R.ad) Sfx.init(); }, true);
 cv.addEventListener('contextmenu', e => e.preventDefault());
 // keys that would scroll the page around the game (Poki embeds it in an iframe): never let the browser act on them
 const SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End']);
@@ -15891,14 +15911,16 @@ addEventListener('keydown', e => {
     if (R.userPaused) { R.userPaused = false; return; }
     if (!R.dialog && !R.sticky && !R.dex && !R.laserTargeting && !R.syringe && !R.drag) { R.userPaused = true; return; }
     if (!(R.dialog && R.dialog.noDismiss)) R.dialog = null; R.sticky = false; R.dex = false; R.laserTargeting = false; R.syringe = false; return; }
-  if (e.key === 'p' || e.key === 'P') { R.userPaused = !R.userPaused; return; }
+  if ((e.key === 'p' || e.key === 'P') && !R.popups.length) { R.userPaused = !R.userPaused; return; }   // (a pop-up takes the clicks first)
   if (e.key === 'm' || e.key === 'M') { Sfx.setMuted(!Sfx.muted); return; }
   if (e.code === 'Space' || e.key === 'c' || e.key === 'C') { e.preventDefault(); Sfx.init(); if (!modalOpen() && !R.userPaused && !R.syringe) createMonster(); }
 });
 
 // ---------- drop transactions ----------
 function failDrop(text, p) { if (text) spawn(R.fx, { type: 'msg', text, x: p.x, y: p.y - 40, vy: -40, life: 1.1 }); Sfx.play('fail'); returnDrag(); }
-function returnDrag() { const d = R.drag, sp = slotPos(d.src, d.m.lv); R.ret = { m: d.m, x0: d.x, y0: d.y + d.off, s0: d.sc, x1: sp.x, y1: sp.y, s1: sp.s, t: 0 }; }
+// a squad can re-sort while a monster is held (the lab upgrade lifts old monsters): find the held monster's slot again
+function syncSrc(d) { if (d && d.src.kind === 'city') { const s = S.cities[d.src.i].sq.indexOf(d.m); if (s >= 0) d.src.s = s; } }
+function returnDrag() { syncSrc(R.drag); const d = R.drag, sp = slotPos(d.src, d.m.lv); R.ret = { m: d.m, x0: d.x, y0: d.y + d.off, s0: d.sc, x1: sp.x, y1: sp.y, s1: sp.s, t: 0 }; }
 // §4.21: taking a monster out of the squad closes the gap (the ones behind step forward)
 function removeFromSrc(src) {
   if (src.kind === 'vat') S.vats[src.i] = null;
@@ -15956,6 +15978,7 @@ function cityDropPlan(c, m) {
   return monStrength(m) > monStrength(c.sq[w]) ? { kind: 'swap', s: w } : { kind: 'none' };
 }
 function drop(p) {
+  syncSrc(R.drag);
   const d = R.drag, m = d.m, vi = vatAt(p), ci = cityAt(p);
   if (CONFIG.recycle.enabled && inR(p, CREATE)) {
     const v = recycleValue(m);
@@ -16112,8 +16135,12 @@ addEventListener('resize', resize); resize();
 if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 if (window.ResizeObserver) new ResizeObserver(() => { if (innerWidth !== cv.clientWidth || innerHeight !== cv.clientHeight) resize(); }).observe(document.documentElement);
 // Background tabs: pause the simulation entirely (no catch-up, no skipped bosses, no duplicate rewards).
-document.addEventListener('visibilitychange', () => { R.hidden = document.hidden; if (document.hidden) save(); Sfx.setPaused(document.hidden || !!R.ad); });
-addEventListener('beforeunload', () => { if (S) save(); });
+// Leaving: a lab upgrade still animating pays out first (its rewards are runtime-only until the animation ends).
+// pagehide: iOS Safari doesn't fire beforeunload.
+const saveOnLeave = () => { if (!S) return; settleLabUpgrade(); save(); };
+document.addEventListener('visibilitychange', () => { R.hidden = document.hidden; if (document.hidden) saveOnLeave(); Sfx.setPaused(document.hidden || !!R.ad); });
+addEventListener('beforeunload', saveOnLeave);
+addEventListener('pagehide', saveOnLeave);
 
 function drawCompanionPreview(ms, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(1.6, 1.6); MonsterArt.companion(ms.type, ms.tier, R.t, Math.sin(R.t * 3) > 0.6); ctx.restore(); }
 
@@ -16160,13 +16187,14 @@ function renderPortrait() {
 let last = performance.now();
 function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
-  try { update(dt); render(); Poki.tick(); }
+  try { update(dt); render(); }
   catch (err) {
     console.error(err);
     // A throw mid-draw would leave save() calls unbalanced and state (alpha, transforms…) stuck for every later
     // frame. Reset the context so one bad frame can never cause a lasting slowdown or visual glitch.
     if (ctx.reset) ctx.reset(); else { for (let i = 0; i < 64; i++) ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.shadowBlur = 0; }
   }
+  try { Poki.tick(); } catch (err) { console.error(err); }   // its own try: a drawing error must never stop the gameplay events
   requestAnimationFrame(frame);
 }
 
