@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Monster Mayhem Lab</title>
@@ -1221,7 +1222,9 @@ const Poki = (() => {
     if (last === 'stop' && !noBreak && has()) {
       R.ad = { kind: 'break', started: false };
       let p; try { p = window.PokiSDK.commercialBreak(() => { if (R.ad) R.ad.started = true; Sfx.setPaused(true); }); } catch (e) { p = null; }
-      Promise.resolve(p).catch(() => {}).then(() => { R.ad = null; R.lastAdAt = R.t; audioBack(); noBreak = true; });   // next tick: gameplayStart
+      // gameplayStart the moment the break ends (not on the next frame: a slow or hidden frame must never leave the
+      // game playing after a "stop"); if a pop-up opened meanwhile, tick() sends the right event instead
+      Promise.resolve(p).catch(() => {}).then(() => { R.ad = null; R.lastAdAt = R.t; audioBack(); noBreak = false; if (!menuOpen()) send('start'); else noBreak = true; });
       return;
     }
     noBreak = false; send('start');
@@ -1233,7 +1236,7 @@ const Poki = (() => {
     if (last === 'start') send('stop');      // gameplayStop -> rewardedBreak -> gameplayStart
     Sfx.setPaused(true);
     let p; try { p = window.PokiSDK.rewardedBreak({ size: 'medium', onStart: () => Sfx.setPaused(true) }); } catch (e) { p = null; }
-    return Promise.resolve(p).catch(() => false).then(ok => { audioBack(); noBreak = true; return ok === true; });
+    return Promise.resolve(p).catch(() => false).then(ok => { audioBack(); noBreak = true; return ok === true; });   // the caller clears R.ad; tick() then sends gameplayStart without a break
   }
   return { init, watchLoading, tick, rewarded, get sdk() { return has(); }, get last() { return last; }, get loaded() { return loaded; } };
 })();
@@ -12384,8 +12387,8 @@ function vatRect(i) { const c = i % 3, r = (i / 3) | 0; return { x: VAT.x0 + c *
 // CV = the city view: the panel's screen position (x, y), its scale k (world unit → screen) and `top`, the world y at the
 // panel's top edge (0 on desktop; the phone portrait layout shows only the lower part of the scene). hud: the world height
 // the panel's top UI takes below `top`.
-const CV = { x: 818, y: 16, k: PK, top: 0, hud: 112 };
-function panelRect(i = 0) { return { x: CV.x, y: CV.y, w: PW * CV.k, h: (PH - CV.top) * CV.k }; }
+const CV = { x: 818, y: 16, k: PK, top: 0, hud: 112, vh: 0 };   // vh: the visible world height (0: down to PH)
+function panelRect(i = 0) { return { x: CV.x, y: CV.y, w: PW * CV.k, h: (CV.vh || PH - CV.top) * CV.k }; }
 // panel-local world point / rect → screen, and back
 function scrPt(i, x, y) { return { x: CV.x + x * CV.k, y: CV.y + (y - CV.top) * CV.k }; }
 function scrRect(i, x, y, w, h) { return { x: CV.x + x * CV.k, y: CV.y + (y - CV.top) * CV.k, w: w * CV.k, h: h * CV.k }; }
@@ -12767,16 +12770,17 @@ function drawBubble() {
   const bb = V.bubble; if (!bb) return;
   const k = Math.min(1, bb.t / 0.18), out = bb.t > bb.dur - 0.25 ? (bb.dur - bb.t) / 0.25 : 1;
   ctx.save(); ctx.globalAlpha = Math.max(0, out) * (R.drag ? 0.25 : 1);
-  if (LAY.portrait) {   // in the doctor's column right of the vats, above his head: it never covers a vat or a monster
-    const D = LAY.doc, ty = V.y - 440 * V.sc, maxW = D.w - 24, room = ty - 14 - D.y;
+  if (LAY.portrait) {   // in the doctor's column right of the vats, fully above his head (hats included): never over him or a vat
+    const D = LAY.doc, head = V.y - 440 * V.sc, ty = V.y - 490 * V.sc, maxW = D.w - 16, room = ty - 8 - D.y;
     let sz = 21, lines, lh;
-    do { ctx.font = `${sz}px ${FONT}`; lines = wrap(bb.text, maxW); lh = sz + 4; } while (lines.length * lh + 16 > room && sz-- > 19);   // ≥ 19: readable; a long one may then overlap the doctor, never a vat
+    do { ctx.font = `${sz}px ${FONT}`; lines = wrap(bb.text, maxW); lh = sz + 4; } while (lines.length * lh + 16 > room && sz-- > 19);   // ≥ 19: readable (BUB_ROOM fits 4 lines)
     const tw = Math.max(...lines.map(l => ctx.measureText(l).width)), bw = Math.min(D.w, tw + 24), bh = lines.length * lh + 16;
-    const bx = D.x + D.w - bw, by = Math.max(D.y, ty - 14 - bh), tx = V.x, ax = clamp(tx, bx + 30, bx + bw - 30);
+    const bx = D.x + D.w - bw, by = Math.max(D.y, ty - 8 - bh), tx = V.x, ax = clamp(tx, bx + 30, bx + bw - 30);
     ctx.translate(ax, by + bh); ctx.scale(easeOutBack(k), easeOutBack(k)); ctx.translate(-ax, -(by + bh));
-    ctx.beginPath(); ctx.moveTo(ax - 14, by + bh - 4); ctx.lineTo(tx, ty); ctx.lineTo(ax + 14, by + bh - 4); ctx.closePath(); fs('#fff', 4);
+    const tt = head + 4, tail = by + bh + 6 < tt;   // the tail points at the top of his head
+    if (tail) { ctx.beginPath(); ctx.moveTo(ax - 12, by + bh - 4); ctx.lineTo(tx, tt); ctx.lineTo(ax + 12, by + bh - 4); ctx.closePath(); fs('#fff', 4); }
     rr(bx, by, bw, bh, 16); fs('#fff', 4);
-    ctx.fillStyle = '#fff'; ctx.fillRect(ax - 12, by + bh - 9, 24, 7);
+    if (tail) { ctx.fillStyle = '#fff'; ctx.fillRect(ax - 12, by + bh - 9, 24, 7); }
     lines.forEach((l, i) => ctext(l, bx + bw / 2, by + 8 + lh / 2 + i * lh, sz, '#2a1040', null));
     ctx.restore(); return;
   }
@@ -13495,7 +13499,7 @@ function drawVat(i) {
   const lt = gy + Math.min(24, gh * 0.18);
   const liquidPath = () => { ctx.beginPath(); ctx.moveTo(gx, lt); for (let x = 0; x <= gw; x += 6) ctx.lineTo(gx + x, lt + Math.sin(x * 0.08 + t * 3 + i) * 3); ctx.lineTo(gx + gw, gy + gh); ctx.lineTo(gx, gy + gh); ctx.closePath(); };
   const g = ctx.createLinearGradient(0, lt, 0, gy + gh); g.addColorStop(0, LQ[0]); g.addColorStop(1, LQ[1]);
-  ctx.globalAlpha = L >= 3 ? 0.72 : 0.6; liquidPath(); ctx.fillStyle = g; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.globalAlpha = LAY.portrait ? (L >= 3 ? 0.4 : 0.34) : L >= 3 ? 0.72 : 0.6; liquidPath(); ctx.fillStyle = g; ctx.fill(); ctx.globalAlpha = 1;   // phone: paler, the small monsters show through
   if (LS >= 30) vatGalaxy(gx, gy, gw, gh, lt, t, i);
   if (L >= 3) { ctx.save(); ctx.globalAlpha = 0.25 + 0.1 * Math.sin(t * 3 + i); const gg = ctx.createRadialGradient(gx + gw / 2, gy + gh, 4, gx + gw / 2, gy + gh, gh); gg.addColorStop(0, '#fff'); gg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gg; ctx.fillRect(gx, gy, gw, gh); ctx.restore(); }
   for (let k = 0; k < 7; k++) {
@@ -13505,7 +13509,7 @@ function drawVat(i) {
   }
   if (m && !m._hidden) {
     drawMon(m, gx + gw / 2, gy + gh - VAT.feet + Math.sin(t * 1.6 + i) * 3 * VAT.mk, vatScale(m.lv), t + m.seed, { cached: true });
-    ctx.globalAlpha = 0.16; liquidPath(); ctx.fillStyle = LQ[0]; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.globalAlpha = LAY.portrait ? 0.07 : 0.16; liquidPath(); ctx.fillStyle = LQ[0]; ctx.fill(); ctx.globalAlpha = 1;
   }
   ctx.beginPath(); ctx.moveTo(gx, lt); for (let x = 0; x <= gw; x += 6) ctx.lineTo(gx + x, lt + Math.sin(x * 0.08 + t * 3 + i) * 3);
   ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.stroke();
@@ -13964,10 +13968,14 @@ function panelButton(x, y, w, h, label, col, opts = {}) {
 }
 // §4.22 follow-up (owner): Rush and Berserk are tall, narrower buttons in the bottom corners of the city (world units)
 const BOOST_BTN = { w: 118, h: 66, pad: 10, bottom: 8 };
-// phone: both use the left corner (the city panel holds the right); Berserk only shows at a boss, while Rush is paused
-const boostRect = kind => { const b = BOOST_BTN, y = PH - b.bottom - b.h; return { x: kind === 'rush' || LAY.portrait ? b.pad : PW - b.pad - b.w, y, w: b.w, h: b.h }; };
+// phone: both share one place at the top right; Berserk only shows at a boss, while Rush is paused
+const boostRect = kind => { if (LAY.portrait) return Object.assign({}, LAY.hudP.boost);   // phone: top right of the city
+  const b = BOOST_BTN, y = PH - b.bottom - b.h; return { x: kind === 'rush' ? b.pad : PW - b.pad - b.w, y, w: b.w, h: b.h }; };
+// the bottom of the visible scene (world y): the phone layout crops just below the monsters' feet
+const viewBottom = () => CV.vh ? CV.top + CV.vh : PH;
 // a boost that is waiting: its label and countdown where the button stands
 function boostWait(kind, label, secs) { const b = boostRect(kind), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  if (LAY.portrait) { rr(b.x + 10, b.y + 6, b.w - 20, b.h - 12, 16); fs('rgba(26,16,40,0.72)', 0); }   // over the sky: a dark backing
   ctext(label, cx, cy - 12, 17, '#fff', OL, 3.5); ctext(`${secs}s`, cx, cy + 13, 22, '#fff', OL, 4); }
 function drawEncounter(c, e, t) {
   const x = encX(c, e); if (x - e.w * e.scale / 2 > PW + 30 || x + e.w * e.scale / 2 < -40) return;
@@ -14262,10 +14270,10 @@ function drawEmptySlotCard(x, y, w, hot) {
 // §4.22: the squad counter, big and always on show at the bottom centre between Rush and Berserk: one pip per slot (a
 // portrait for a squad monster, a dashed "+" for a free slot) and "n/3". Green with a full squad; yellow and gently
 // pulsing while a slot is free (strongly while a lab monster is dragged over the city).
-const SQUAD_PILL = { w: 222, h: 42, s: 1, cx: PW / 2 };   // s: drawn bigger in the phone layout
+const SQUAD_PILL = { w: 222, h: 42, s: 1, cx: PW / 2, y: null };   // y: the phone layout's row (null: beside the boost buttons)   // s: drawn bigger in the phone layout
 function drawSquadCounter(c, hot) {
   const q = CONFIG.squad, n = c.sq.filter(Boolean).length, full = n >= q.size, w = SQUAD_PILL.w, h = SQUAD_PILL.h;
-  const cx = SQUAD_PILL.cx, bt = boostRect('rush'), x = cx - w / 2, y = bt.y + (bt.h - h) / 2, pulse = full ? 0 : (0.5 + 0.5 * Math.sin(R.t * (hot ? 8 : 3))) * (hot ? 1 : 0.5);
+  const cx = SQUAD_PILL.cx, bt = boostRect('rush'), x = cx - w / 2, y = SQUAD_PILL.y != null ? SQUAD_PILL.y : bt.y + (bt.h - h) / 2, pulse = full ? 0 : (0.5 + 0.5 * Math.sin(R.t * (hot ? 8 : 3))) * (hot ? 1 : 0.5);
   ctx.save(); ctx.translate(cx, y + h / 2); const sc = (1 + pulse * 0.05) * (SQUAD_PILL.s || 1); ctx.scale(sc, sc); ctx.translate(-cx, -(y + h / 2));
   rr(x, y, w, h, h / 2); fs(full ? '#2fae5a' : '#ffe66d', 4.5);
   ctext('SQUAD', x + 40, y + h / 2 + 1, 19, full ? '#fff' : OL, null);
@@ -14279,10 +14287,24 @@ function drawSquadCounter(c, hot) {
   ctext(`${n}/${q.size}`, x + w - 26, y + h / 2 + 1, 23, full ? '#fff' : '#c0182f', full ? OL : null, 4);
   ctx.restore();
 }
+// A short note by the squad (a weaker monster dropped on a full squad): it fades after NOTE_SEC, or when tapped.
+const NOTE_SEC = 2;
+function drawSquadNote(c, i) {
+  const n = c._.note; if (!n) return;
+  const age = R.t - n.t0; if (age > NOTE_SEC || age < 0) { c._.note = null; return; }
+  const P = LAY.portrait, sz = P ? 21 : 18, L = compLayout(c);
+  ctx.font = `${sz}px ${FONT}`; const w = Math.min(PW - 16, ctx.measureText(n.text).width + 32), h = sz + 22;
+  const x = clamp(L.eyefi.x - w / 2 + 40, 8, PW - w - 8), y = clamp(L.eyefi.y - h / 2, CV.top + CV.hud + 2, MY - h - 20);
+  ctx.save(); ctx.globalAlpha = Math.min(1, age / 0.15, (NOTE_SEC - age) / 0.3);
+  rr(x, y, w, h, h / 2); fs('rgba(26,16,40,0.9)', 3); ctx.lineWidth = 3; ctx.strokeStyle = '#ff9b9b'; rr(x + 3, y + 3, w - 6, h - 6, h / 2 - 3); ctx.stroke();
+  ctextFit(n.text, x + w / 2, y + h / 2 + 1, sz, w - 24, '#fff', null);
+  ctx.restore();
+  addHit(scrRect(i, x, y, w, h), () => { c._.note = null; });
+}
 function drawCityHud(c, i, m) {
   const wl = CONFIG.worlds[c.w], d = R.drag, sq = squadOf(c), q = CONFIG.squad, P = LAY.portrait, hb = CV.top + CV.hud;   // hb: below the top UI
   const dragIn = !!(d && d.src.kind === 'vat' && cityAt(d) === i);
-  if (P) hudTopP(c, i, dragIn);   // the phone layout's top rows: bigger text in less room (layout.js)
+  if (P) hudTopP(c, i);   // the phone layout's top rows: bigger text in less room (layout.js)
   else {
   // §4.21: the top UI is two slim rows (ends at y ≈ 108, CONFIG.bossFit.top): caption + checkpoint track / boss bar, then
   // one card per squad monster. Bosses stand far below it.
@@ -14300,7 +14322,7 @@ function drawCityHud(c, i, m) {
   } else drawProgress(c, cw + 6, PW - 8);
   // row 2: the squad cards (§4.22: every slot, a free one as a dashed EMPTY SLOT card, so the three slots always show)
   const cwid = (PW - 12 - 6 * (q.size - 1)) / q.size, firstFree = c.sq.indexOf(null);
-  for (let s = 0; s < c.sq.length; s++) { const cx = 6 + s * (cwid + 6); if (c.sq[s]) drawSquadCard(c, s, cx, 56, cwid); else drawEmptySlotCard(cx, 56, cwid, dragIn && s === firstFree && !(squadAt(c, d, DROP_SLOP) >= 0)); }
+  for (let s = 0; s < c.sq.length; s++) { const cx = 6 + s * (cwid + 6); if (c.sq[s]) drawSquadCard(c, s, cx, 56, cwid); else drawEmptySlotCard(cx, 56, cwid, dragIn && s === firstFree); }
   }
   if (sq.length) {
     const bzT = Math.max(0, ...sq.map(x => x.bz)), bzCd = Math.max(0, ...sq.map(x => x.bzCd));
@@ -14320,25 +14342,26 @@ function drawCityHud(c, i, m) {
     if (!d && hv && hv.kind === 'city' && hv.i === i && c.sq[hv.s]) { const p = squadPos(c, hv.s), mm = c.sq[hv.s], hh = MonsterArt.NAT[mm.lv - 1][1] * cityScale(mm.lv) * p.k;
       ctext('DRAG TO RECALL TO THE LAB', clamp(p.x, 150, PW - 150), Math.max(hb + 18, p.y - hh - 30), P ? 21 : 17, '#fff', OL, 4); }
   }
-  // drag feedback (§4.21): fill the free slot, or SWAP with the monster under the pointer (full squad: the back one)
+  // drag feedback (cityDropPlan, input.js): the free slot to join, the weakest monster to swap with, or "stronger"
   if (d && d.src.kind === 'vat' && cityAt(d) === i && sq.length) {
-    const on = squadAt(c, d, DROP_SLOP), free = c.sq.indexOf(null), tgt = on >= 0 ? on : free < 0 ? c.sq.length - 1 : -1;
+    const plan = cityDropPlan(c, d.m), free = plan.kind === 'join' ? plan.s : -1, tgt = plan.kind === 'swap' ? plan.s : -1;
     const pulse = 0.5 + 0.5 * Math.sin(R.t * 6);
-    if (tgt >= 0) {
+    if (plan.kind === 'none') ctext('YOUR SQUAD IS STRONGER!', PW / 2, Math.max(hb + 28, TY - 20), 30, '#ff9b9b', OL, 6);
+    else if (tgt >= 0) {
       const p = squadPos(c, tgt), mm = c.sq[tgt], n = MonsterArt.NAT[mm.lv - 1], sc = cityScale(mm.lv) * p.k;
       ctx.save(); ctx.globalAlpha = 0.6 + 0.3 * pulse; ell(p.x, p.y - n[1] * sc / 2, n[0] * sc * 0.55 + 10, n[1] * sc * 0.55 + 10, null, 0); ctx.lineWidth = 6; ctx.strokeStyle = '#7be0ff'; ctx.setLineDash([14, 10]); ctx.lineDashOffset = -R.t * 40; ctx.stroke(); ctx.restore();
       ctext(`SWAP WITH LV ${mm.lv}!`, clamp(p.x, 140, PW - 140), Math.max(hb + 28, p.y - n[1] * sc - 30), 30, '#7be0ff', OL, 6);
     } else {
       const p = squadPos(c, free), mh = MonsterArt.NAT[d.m.lv - 1][1] * cityScale(d.m.lv) * p.k;
       ctx.save(); ctx.globalAlpha = 0.35 + 0.25 * pulse; ell(p.x, p.y - mh / 2, 60, mh / 2 + 10, 'rgba(40,255,120,0.35)', 0); ctx.lineWidth = 6; ctx.strokeStyle = '#6dff95'; ctx.setLineDash([14, 10]); ctx.lineDashOffset = -R.t * 40; ctx.stroke(); ctx.restore();
-      ctext('DROP TO JOIN THE SQUAD!', PW / 2, TY - 20, 34, '#ffe600', OL, 7);
+      ctext('DROP TO JOIN THE SQUAD!', PW / 2, Math.max(hb + 28, TY - 20), 34, '#ffe600', OL, 7);
     }
   } else if (!sq.length && !(d && d.src.kind === 'city' && d.src.i === i)) {
     const valid = !!d, hov = d && cityAt(d) === i, pulse = 0.5 + 0.5 * Math.sin(R.t * 6);
-    const top = hb, mid = P ? (hb + PH - 70) / 2 - 30 : PH / 2, sp = P ? 0.72 : 1;   // portrait: the visible band is short
-    ctx.fillStyle = valid ? `rgba(40,255,120,${hov ? 0.35 : 0.15 + pulse * 0.1})` : 'rgba(20,10,40,0.42)'; ctx.fillRect(0, top, PW, PH - top);
+    const vb = viewBottom(), top = hb, mid = P ? (hb + vb) / 2 - 40 : PH / 2, sp = P ? 0.72 : 1;   // portrait: the visible band is short
+    ctx.fillStyle = valid ? `rgba(40,255,120,${hov ? 0.35 : 0.15 + pulse * 0.1})` : 'rgba(20,10,40,0.42)'; ctx.fillRect(0, top, PW, vb - top);
     if (valid) {
-      ctx.save(); ctx.setLineDash([18, 12]); ctx.lineDashOffset = -R.t * 40; ctx.beginPath(); ctx.rect(10, top + 2, PW - 20, PH - top - 12); ctx.lineWidth = 6; ctx.strokeStyle = '#6dff95'; ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.setLineDash([18, 12]); ctx.lineDashOffset = -R.t * 40; ctx.beginPath(); ctx.rect(10, top + 2, PW - 20, vb - top - 12); ctx.lineWidth = 6; ctx.strokeStyle = '#6dff95'; ctx.stroke(); ctx.restore();
       ctx.save(); ctx.translate(PW / 2, mid + 30 * sp); const s = 1 + pulse * 0.06; ctx.scale(s, s); ctext('DROP TO UNLEASH!', 0, 0, 52, '#ffe600', OL, 9); ctx.restore();
     } else {
       ctextFit('DRAG A MONSTER HERE', PW / 2 + 30, mid + 10 * sp, 44, PW - 150, '#ffe600', OL, 8);   // clear of the arrow
@@ -14359,13 +14382,14 @@ function drawCityHud(c, i, m) {
     ctx.save(); ctx.globalAlpha = 0.6 + 0.2 * pulse; ctext(free.length > 1 ? `ROOM FOR ${free.length} MORE!` : 'ROOM FOR ONE MORE!', clamp(p.x, 110, PW - 110), Math.max(hb + 14, p.y - 118), P ? 19 : 15, '#fff', OL, 4); ctx.restore();
   }
   drawSquadCounter(c, dragIn);
+  drawSquadNote(c, i);
   // boss reward: a small pulsating "x2 REWARD" speech bubble from the lead monster's head (no overlay, no pause)
   const bo = R.bossOverlay;
   if (bo && bo.ci === i) {
     const a = Math.min(1, bo.t / 0.2) * clamp((bo.dur - bo.t) / 0.4, 0, 1);
     let hx = MX + 30, hy = TY + 60;
     if (m) { const n = MonsterArt.NAT[m.lv - 1], sc = cityScale(m.lv); hx = MX + n[0] * sc * 0.22; hy = Math.max(TY, MY - n[1] * sc - 4); }
-    const bw = 164, bh = 66, bx = clamp(hx + 18, 8, PW - bw - 8), by = clamp(hy - bh - 18, hb + 4, PH - bh - 50);
+    const bw = 164, bh = 66, bx = clamp(hx + 18, 8, PW - bw - 8), by = clamp(hy - bh - 18, hb + 4, viewBottom() - bh - (LAY.portrait ? 8 : 50));
     const p = 1 + Math.sin(R.t * 8) * 0.07;
     ctx.save(); ctx.globalAlpha = a; ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(p, p); ctx.translate(-bx - bw / 2, -by - bh / 2);
     ctx.beginPath(); ctx.moveTo(bx + 22, by + bh - 4); ctx.lineTo(hx, hy); ctx.lineTo(bx + 44, by + bh - 4); ctx.closePath(); fs('#fff', 4);
@@ -15319,6 +15343,7 @@ const TOPBAR = {};   // portrait top bar buttons
 // The tallest a monster in the front slot may stand (world units, real picture height): it and the squad's back slots
 // (higher up the road, smaller) stay under the city's top UI with room above for the flying Eye-Fi (EYE_ROOM, see
 // compLayout). On desktop it is never reached; on a phone the tall monsters shrink to fit. Bosses refit to the view too.
+const BUB_ROOM = 4 * 23 + 16 + 12;   // the doctor's speech bubble on a phone: 4 lines of 19 + padding + gap (drawBubble)
 const EYE_ROOM = 64;   // EYE_GAP + 2 × (EYE_HALF × 0.85 + EYE_BOB) + 2 (ui_city.js)
 function cityFit() {
   const q = CONFIG.squad, room = MY - (CV.top + CV.hud) - EYE_ROOM;
@@ -15335,39 +15360,47 @@ function applyLayout(mode, lh, short = false) {
   Object.assign(V, DESK.V); TY = DESK.TY;
   if (!P) { W = 1600; H = 900; LAY.TB = 0; LAY.lab = { x: 0, y: 110, w: 800, h: 570 }; LAY.coin = { x: 532, y: 46 }; LAY.bgK = 1; cityFit(); return; }
   W = PL_W; H = lh;
-  // the city gets 40% of the screen under the top bar, the lab 60%; a short phone 35 / 65, and there the city keeps only
-  // its top row (world, city and boss bar): the squad cards would cover the monsters' heads (the SQUAD counter stays)
-  const TB = 78, cityH = Math.round((lh - TB) * (LAY.short ? 0.35 : 0.4)), labY = TB + cityH, labH = lh - labY;
-  LAY.TB = TB; LAY.lab = { x: 0, y: labY, w: PL_W, h: labH }; LAY.bgK = PL_W / 800;
-  // top bar: pause, sound, the coin counter, the Monster-dex button
-  Object.assign(TOPBAR, { pause: { x: 0, y: 0, w: 78, h: TB }, mute: { x: 78, y: 0, w: 78, h: TB }, coins: { x: 162, y: 8, w: 286, h: TB - 16 }, dex: { x: 456, y: 8, w: 136, h: TB - 16 } });
-  LAY.coin = { x: 192, y: TB / 2 };
-  // the city: full width, the lower part of the scene (where the fight is) in the band under the top bar
-  const k = PL_W / PW;
-  Object.assign(CV, { x: 0, y: TB, k, top: Math.max(0, PH - cityH / k), hud: 6 });   // no squad cards on a phone: the heads need the room
-  TY = Math.min(GY - 130, CV.top + CV.hud + 34);
-  Object.assign(BOOST_BTN, { w: 152, h: 84, pad: 8, bottom: 8 });
-  Object.assign(SQUAD_PILL, { s: 1.1, cx: 168 + SQUAD_PILL.w * 0.55 });   // moved left for the city panel (cityPanelP)
-  // the lab, from the bottom up: buttons, the machine row, the vats
-  const pad = 6, Bh = Math.round(clamp(labH * 0.14, 76, 96)), Mh = Math.round(clamp(labH * 0.2, 90, 150));
-  const btnY = lh - pad - Bh, stripY = btnY - 10 - Mh, vy0 = labY + 12, vy1 = stripY - 8;
-  // as on desktop: the vats in a 3 × 3 grid on the left, the doctor standing to their right on the machine strip
+  // No bars: the city (top, 36% of the screen; a short phone 35%) carries its controls as overlays along its top edge,
+  // and every other pixel goes to the lab (bottom), where the player works.
+  const cityH = Math.round(lh * (LAY.short ? 0.35 : 0.36)), labY = cityH, labH = lh - labY;
+  LAY.TB = 0; LAY.lab = { x: 0, y: labY, w: PL_W, h: labH }; LAY.bgK = PL_W / 800;
+  // the city: full width; the scene is cropped just under the monsters' feet (nothing stands below them any more)
+  const k = PL_W / PW, cvh = cityH / k, top = MY + 34 - cvh, HUD = 120;
+  Object.assign(CV, { x: 0, y: 0, k, vh: cvh, top, hud: HUD });
+  // the overlays (world units, along the top of the city): row 1 pause, sound, coins, Rush/Berserk (74 high: ≥ 44 CSS px
+  // on a 360 px-wide phone); row 2 a slim strip with the city and its progress (or the boss bar) and a small SQUAD counter
+  const r1 = top + 4, r2 = top + 84;
+  LAY.hudP = { pause: { x: 4, y: r1, w: 74, h: 74 }, mute: { x: 80, y: r1, w: 74, h: 74 }, coins: { x: 158, y: r1, w: 250, h: 74 },
+    boost: { x: 414, y: r1, w: 192, h: 74 }, strip: { x: 4, y: r2, w: 418, h: 34 } };
+  Object.assign(SQUAD_PILL, { s: 0.8, cx: 428 + SQUAD_PILL.w * 0.4, y: r2 + 17 - SQUAD_PILL.h / 2 });
+  const H_ = LAY.hudP, sr = r => scrRect(0, r.x, r.y, r.w, r.h);
+  Object.assign(TOPBAR, { pause: sr(H_.pause), mute: sr(H_.mute), coins: sr(H_.coins) });
+  LAY.coin = scrPt(0, H_.coins.x + 34, H_.coins.y + 37);
+  TY = Math.max(CV.top + CV.hud + 34, Math.min(GY - 130, CV.top + CV.hud + 60));   // the city's text line, always inside the view
+  // the lab: CREATE MONSTER / UPGRADE LAB along the bottom; above them, as on desktop, the vats in a 3 × 3 grid on the
+  // left (they run down to the buttons) and a column on the right with the doctor standing on the machine: two rows
+  // (Resources, Doomsday Laser) with the lever beside them
+  const pad = 6, Bh = Math.round(clamp(labH * 0.15, 96, 124));
+  const btnY = lh - pad - Bh, vy0 = labY + 10, vy1 = btnY - 10;
   const gridW = 330, gx = 8, gy = 8, vw = (gridW - 2 * gx) / 3, vh = (vy1 - vy0 - 2 * gy) / 3, base = 24, glass = vh - 8 - base;
   // compact vats: a thin lid; the level tab sits on the base plate under the glass, never over the monster
   Object.assign(VAT, { x0: 8, y0: vy0, w: vw, h: vh, gx, gy, side: 8, lid: 8, base, lidH: 12, baseH: base, lf: 17, feet: 4,
     mk: Math.min(1, (glass - 6) / 122, (vw - 2 * 8 - 4) / 112), pillIn: false });
-  Object.assign(CREATE, { x: 8, y: btnY, w: 302, h: Bh }); Object.assign(UPG, { x: 318, y: btnY, w: 274, h: Bh });
-  const lw = 82, mx = 8, mw = PL_W - 8 - lw - 4 - mx;
-  Object.assign(MACHINE, { x: mx, y: stripY, w: mw, h: Mh });
-  const secs = mutOn() ? [MUTAGEN, INVENT, LASER] : [INVENT, LASER], sw = (mw - 6 * (secs.length + 1)) / secs.length;
-  secs.forEach((r, j) => Object.assign(r, { x: mx + 6 + j * (sw + 6), y: stripY + 6, w: sw, h: Mh - 12 }));
-  const ls = clamp(Mh / 118, 0.8, 1.25), lx0 = PL_W - 8 - lw;
-  Object.assign(LEVER, { x: lx0 + lw / 2, y: stripY + Mh / 2 - 10.5 * ls, s: ls, hit: { x: lx0, y: stripY - 4, w: lw, h: Mh + 8 } });
-  // the doctor's column: him at the bottom (about two thirds of its height), his speech bubble above him (drawBubble)
-  const dx0 = 8 + gridW + 10, dx1 = PL_W - 6, colTop = vy0 - 4, colH = stripY - 4 - colTop;
+  // the bottom row: CREATE MONSTER, UPGRADE LAB and the MONSTER-DEX
+  Object.assign(CREATE, { x: 8, y: btnY, w: 238, h: Bh }); Object.assign(UPG, { x: 252, y: btnY, w: 222, h: Bh }); TOPBAR.dex = { x: 480, y: btnY, w: 112, h: Bh };
+  // the machine: rows of 76 (≥ 44 CSS px even on a 360 px-wide phone), the lever (76 wide) to their right
+  const dx0 = 8 + gridW + 8, dx1 = PL_W - 6, rh = 76, lw = 76, mh = 2 * rh + 6 + 12, mTop = vy1 - mh, mw = dx1 - dx0 - lw - 4;
+  Object.assign(MACHINE, { x: dx0, y: mTop, w: mw, h: mh });
+  const secs = mutOn() ? [MUTAGEN, INVENT, LASER] : [INVENT, LASER], sh = (mh - 6 * (secs.length + 1)) / secs.length;
+  secs.forEach((r, j) => Object.assign(r, { x: dx0 + 6, y: mTop + 6 + j * (sh + 6), w: mw - 12, h: sh }));
+  const ls = 0.85, lx0 = dx1 - lw, lr = LASER;
+  Object.assign(LEVER, { x: lx0 + lw / 2, y: lr.y + lr.h / 2 - 10.5 * ls, s: ls, hit: { x: lx0, y: mTop - 4, w: lw, h: mh + 8 } });
+  // the doctor's column: him standing on the machine, small enough that his speech bubble (up to 4 lines, BUB_ROOM)
+  // fits fully above his head, hat included (drawBubble); it never covers a vat
+  const colTop = vy0 - 4, colH = mTop - 4 - colTop;
   LAY.doc = { x: dx0, y: colTop, w: dx1 - dx0, h: colH };
-  const dsc = Math.min(colH * 0.66 / 470, (dx1 - dx0) / 330);
-  Object.assign(V, { x: (dx0 + dx1) / 2 + 6, y: stripY - 2, sc: dsc, hit: { x: dx0, y: stripY - 2 - 470 * dsc, w: dx1 - dx0, h: 470 * dsc } });
+  const dsc = Math.min((colH - BUB_ROOM) / 490, (dx1 - dx0) / 290);
+  Object.assign(V, { x: (dx0 + dx1) / 2 + 4, y: mTop - 4, sc: dsc, hit: { x: dx0, y: mTop - 4 - 470 * dsc, w: dx1 - dx0, h: 470 * dsc } });
   cityFit();
 }
 // A point given in the desktop lab's coordinates (x 0–800, y 110–680), mapped into the current lab (effects, banners).
@@ -15416,7 +15449,7 @@ function machineHousingP() {
   rr(r.x - 3, r.y - 3, r.w + 6, r.h + 10, 16); ctx.fillStyle = OL; ctx.fill();
   const mg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); mg.addColorStop(0, '#d6dbe6'); mg.addColorStop(0.45, '#8f98ad'); mg.addColorStop(1, '#4d5466');
   rr(r.x - 3, r.y - 3, r.w + 6, r.h + 6, 16); ctx.fillStyle = mg; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = OL; ctx.stroke();
-  for (const s of mutOn() ? [INVENT, LASER] : [LASER]) { circ(s.x - 3, r.y + 14, 2.4, '#e8ecf4', 1.5); circ(s.x - 3, r.y + r.h - 14, 2.4, '#e8ecf4', 1.5); }
+  for (const s of mutOn() ? [INVENT, LASER] : [LASER]) { circ(r.x + 12, s.y - 3, 2.4, '#e8ecf4', 1.5); circ(r.x + r.w - 12, s.y - 3, 2.4, '#e8ecf4', 1.5); }   // bolts between the rows
 }
 function secLabelP(r, text, col) {
   rr(r.x + 4, r.y + 4, r.w - 8, 26, 8); fs('#2a2438', 2.5);
@@ -15485,58 +15518,48 @@ function drawLaserWireP() {   // a short wire from the lever's base into the las
   if (charged) for (let k = 0; k < 2; k++) { const p = (R.t * 1.2 + k / 2) % 1; circ(lerp(x0, x1, p), y, 3.5, '#ff9bf0', 0); }
 }
 
-// ---------- portrait top bar ----------
-function drawTopBarP() {
-  const TB = LAY.TB;
-  ctx.fillStyle = '#1d1036'; ctx.fillRect(0, 0, W, TB); ctx.fillStyle = OL; ctx.fillRect(0, TB - 3, W, 4);
+// ---------- portrait city overlays (world units: the city is drawn ~1 world unit per logical unit) ----------
+// No bars: pause, sound and the coins sit on the city's sky (row 1, with Rush / Berserk at the right, ui_city.js), then a
+// slim strip with the city and its progress or the boss bar, and the SQUAD counter (row 2). The heads stay below them.
+function hudTopP(c, i) {
+  const H_ = LAY.hudP, glass = 'rgba(26,16,40,0.74)';
   for (const id of ['pause', 'mute']) {
-    const r = TOPBAR[id], cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-    circ(cx, cy, 28, '#2a1a48', 4);
+    const r = H_[id], cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    circ(cx, cy, 30, glass, 4);
     ctx.save(); ctx.translate(cx, cy); ctx.scale(1.75, 1.75); iconGlyph(id, 0, 0); ctx.restore();
-    addHit(r, () => { if (id === 'pause') { R.userPaused = true; Sfx.play('click'); } else Sfx.setMuted(!Sfx.muted); });
+    addHit(scrRect(i, r.x, r.y, r.w, r.h), () => { if (id === 'pause') { R.userPaused = true; Sfx.play('click'); } else Sfx.setMuted(!Sfx.muted); });
   }
-  const c = TOPBAR.coins; rr(c.x, c.y, c.w, c.h, 16); fs('#2a1a48', 4);
-  const pulse = 1 + R.coinPulse * 0.6; ctx.save(); ctx.translate(LAY.coin.x, LAY.coin.y); ctx.scale(pulse, pulse); coin(0, 0, 20); ctx.restore();
-  ctextFit(fmt(S.coins), c.x + 54, c.y + 22, 34, c.w - 64, '#ffe66d', OL, 6, 'left');
-  ctextFit(`+${fmt(totalIncome())} / SEC`, c.x + 54, c.y + c.h - 14, 19, c.w - 64, '#7dff8a', OL, 4, 'left');
-  const d = TOPBAR.dex, list = dexMuts();
-  rr(d.x, d.y + 4, d.w, d.h, 14); ctx.fillStyle = OL; ctx.fill(); rr(d.x, d.y, d.w, d.h, 14); fs('#7a2fd0', 4);
-  ctextFit('MONSTER-DEX', d.x + d.w / 2, d.y + 19, 20, d.w - 14, '#ffe66d', OL, 4);
-  ctextFit(`${Object.keys(S.dex.n).length}/${MAXLV}` + (list.length ? `  ★${list.length}` : ''), d.x + d.w / 2, d.y + d.h - 16, 20, d.w - 14, '#fff', OL, 4);
+  const co = H_.coins; rr(co.x, co.y + 4, co.w, co.h - 8, 20); fs(glass, 3.5);
+  const pulse = 1 + R.coinPulse * 0.6; ctx.save(); ctx.translate(co.x + 34, co.y + co.h / 2); ctx.scale(pulse, pulse); coin(0, 0, 20); ctx.restore();
+  ctextFit(fmt(S.coins), co.x + 62, co.y + 27, 32, co.w - 72, '#ffe66d', OL, 6, 'left');
+  ctextFit(`+${fmt(totalIncome())} / SEC`, co.x + 62, co.y + co.h - 20, 19, co.w - 72, '#7dff8a', OL, 4, 'left');
+  cityStripP(c, H_.strip);
+}
+function cityStripP(c, r) {
+  const e = c.enc[0], cy = r.y + r.h / 2;
+  rr(r.x, r.y, r.w, r.h, r.h / 2); fs('rgba(26,16,40,0.74)', 3);
+  if (e && e.boss && encX(c, e) - e.w * e.scale / 2 < PW) {   // the boss: its name and health
+    const nm = clipText((e.final ? '☠ ' : '') + e.name, 19, 196);
+    ctext(nm, r.x + 14, cy + 1, 19, e.final ? '#ff8a8a' : '#ffe66d', null, 0, 'left');
+    bar(r.x + 218, cy - 8, r.w - 232, 16, e.hp / e.max, e.final ? '#ff3b5c' : '#ff8a1f', '#3a2a48', 2.5);
+    return;
+  }
+  const nm = clipText(CONFIG.worlds[c.w].cities[c.city].toUpperCase(), 19, 150);
+  ctext(nm, r.x + 14, cy + 1, 19, '#ffe66d', null, 0, 'left');
+  ctx.font = `19px ${FONT}`; const nw = ctx.measureText(nm).width;
+  ctext(`${c.city + 1}/10`, r.x + 22 + nw, cy + 1, 19, '#bfe9ff', null, 0, 'left');
+  ctx.font = `19px ${FONT}`; const l = r.x + 30 + nw + ctx.measureText(`${c.city + 1}/10`).width;
+  ctx.save(); ctx.translate(0, cy - 24); drawProgress(c, l, r.x + r.w - 4); ctx.restore();
+}
+// the MONSTER-DEX button, in the lab's bottom row on a phone
+function drawDexBtnP() {
+  const d = TOPBAR.dex, list = dexMuts(), cx = d.x + d.w / 2;
+  rr(d.x, d.y + 5, d.w, d.h, 16); ctx.fillStyle = OL; ctx.fill(); rr(d.x, d.y, d.w, d.h, 16); fs('#7a2fd0', 4);
+  rr(d.x + 8, d.y + 7, d.w - 16, d.h * 0.28, 10); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fill();
+  ctextFit('MONSTER', cx, d.y + d.h * 0.27, 21, d.w - 12, '#ffe66d', OL, 4);
+  ctextFit('-DEX-', cx, d.y + d.h * 0.5, 21, d.w - 12, '#ffe66d', OL, 4);
+  ctextFit(`${Object.keys(S.dex.n).length}/${MAXLV}` + (list.length ? ` ★${list.length}` : ''), cx, d.y + d.h * 0.76, 20, d.w - 12, '#fff', OL, 4);
   addHit(d, () => { R.dex = true; R.dexSel = null; Sfx.play('click'); });
-}
-
-// ---------- portrait city HUD (world units: the city is drawn ~1 world unit per logical unit) ----------
-function hudTopP(c, i, dragIn) {
-  return cityPanelP(c);   // every phone: the top of the scene stays free for the heads and the Eye-Fi
-  const y0 = CV.top, wl = CONFIG.worlds[c.w], q = CONFIG.squad, d = R.drag;
-  const l1 = `WORLD ${c.w + 1}/3 · CITY ${c.city + 1}/10`, l2 = wl.cities[c.city].toUpperCase();
-  ctx.font = `24px ${FONT}`; let cw = ctx.measureText(l2).width; ctx.font = `19px ${FONT}`; cw = Math.min(300, Math.max(cw, ctx.measureText(l1).width, 150) + 22);
-  rr(-4, y0 - 4, cw + 4, 58, 0); fs('#ffe66d', 4);
-  ctextFit(l1, 10, y0 + 13, 19, cw - 14, '#5a3a10', null, 0, 'left'); ctextFit(l2, 10, y0 + 36, 24, cw - 18, OL, null, 0, 'left');
-  const e = c.enc[0], l = cw + 8, rg = PW - 6;
-  if (e && e.boss && encX(c, e) - e.w * e.scale / 2 < PW) {
-    rr(l, y0 + 2, rg - l, 50, 10); fs('rgba(26,16,32,0.88)', 3);
-    ctextFit((e.final ? '☠ ' : '') + e.name, (l + rg) / 2, y0 + 17, 19, rg - l - 16, e.final ? '#ff8a8a' : '#ffe66d', null);
-    bar(l + 8, y0 + 32, rg - l - 16, 13, e.hp / e.max, e.final ? '#ff3b5c' : '#ff8a1f', '#3a2a48', 2.5);
-  } else { const z = 1.3; ctx.save(); ctx.translate(l, y0 + 26); ctx.scale(z, z); ctx.translate(-l, -24); drawProgress(c, l, l + (rg - l) / z); ctx.restore(); }
-  const cy = y0 + 60, cwid = (PW - 12 - 2 * 6) / q.size, firstFree = c.sq.indexOf(null);
-  if (!LAY.short) for (let s = 0; s < c.sq.length; s++) { const x = 6 + s * (cwid + 6); if (c.sq[s]) squadCardP(c, s, x, cy, cwid); else emptyCardP(x, cy, cwid, dragIn && s === firstFree && !(squadAt(c, d, DROP_SLOP) >= 0)); }
-}
-// Phone: the city's name and progress (or the boss's health) sit in a panel at the bottom right, beside the SQUAD
-// counter, so nothing covers the top of the scene, where the monsters' heads are.
-function cityPanelP(c) {
-  const bt = boostRect('rush'), x = SQUAD_PILL.cx + SQUAD_PILL.w * SQUAD_PILL.s / 2 + 8, w = PW - 6 - x, y = bt.y, h = bt.h, e = c.enc[0];
-  rr(x, y, w, h, 14); fs('rgba(26,16,32,0.88)', 3.5);
-  if (e && e.boss && encX(c, e) - e.w * e.scale / 2 < PW) {
-    ctextFit((e.final ? '☠ ' : '') + e.name, x + w / 2, y + 22, 20, w - 14, e.final ? '#ff8a8a' : '#ffe66d', null);
-    bar(x + 8, y + 44, w - 16, 18, e.hp / e.max, e.final ? '#ff3b5c' : '#ff8a1f', '#3a2a48', 2.5);
-    ctextFit('BOSS', x + w / 2, y + 73, 19, w - 14, '#ff8a8a', null);
-  } else {
-    ctextFit(`W${c.w + 1} · CITY ${c.city + 1}/10`, x + w / 2, y + 18, 19, w - 14, '#bfe9ff', null);
-    ctextFit(CONFIG.worlds[c.w].cities[c.city].toUpperCase(), x + w / 2, y + 42, 21, w - 14, '#ffe66d', null);
-    ctx.save(); ctx.translate(0, y + 68 - 24); drawProgress(c, x + 2, x + w - 2); ctx.restore();
-  }
 }
 // the text, cut with "…" to fit width w at the given size (instead of shrinking it below a readable size)
 function clipText(t, size, w) {
@@ -15871,6 +15894,7 @@ function mergeFx(vi, lv) {
 // lands in the city as usual; the city's monster hops back into that vat along an arc (R.flies), and both ends flash.
 // §4.21: in the squad it swaps with squad slot s (the monster it was dropped on; with a full squad and no monster under
 // the pointer, the back one: the weaker). The newcomer then takes the front if it is the stronger.
+// Owner (2026-12): s is now always the weakest squad monster (cityDropPlan).
 function swapIntoCity(vi, ci, s) {
   const c = S.cities[ci], m = R.drag.m, old = c.sq[s], q0 = squadPos(c, s), p0 = scrPt(ci, q0.x, q0.y), vr = vatRect(vi);
   S.vats[vi] = old; old._hidden = true;
@@ -15885,6 +15909,14 @@ function swapIntoCity(vi, ci, s) {
   villainDo('laugh', `Tag in, ${MON[m.lv - 1].name}! ${MON[old.lv - 1].name}, back to your vat!`, 2.2);
   S.tut.deploy = 1;
   save();
+}
+// Owner (2026-12): a vat monster dropped ANYWHERE on the city: into the first open squad slot; with a full squad it
+// replaces the WEAKEST squad monster if it is stronger (that one goes back to the dragged monster's vat); otherwise
+// nothing happens. There is no dropping into a particular slot. Also drives the drag feedback (ui_city.js).
+function cityDropPlan(c, m) {
+  const free = c.sq.indexOf(null); if (free >= 0) return { kind: 'join', s: free };
+  let w = -1; for (let s = 0; s < c.sq.length; s++) if (w < 0 || monStrength(c.sq[s]) <= monStrength(c.sq[w])) w = s;   // ties: the rearmost
+  return monStrength(m) > monStrength(c.sq[w]) ? { kind: 'swap', s: w } : { kind: 'none' };
 }
 function drop(p) {
   const d = R.drag, m = d.m, vi = vatAt(p), ci = cityAt(p);
@@ -15925,12 +15957,18 @@ function drop(p) {
     return failDrop(tm.lv === m.lv ? 'ALREADY MAX LEVEL!' : 'LEVELS MUST MATCH!', p);
   }
   if (ci >= 0) {
-    // §4.21 deploy rules: a vat monster fills the free squad slot; dropped ON a squad monster it swaps with that one (with a
-    // full squad and no monster under the pointer: the back one). A squad monster dropped back in its own city stays.
+    // deploy rules (cityDropPlan): join the first open slot, else replace the weakest if stronger, else back to the vat.
+    // A squad monster dropped back in its own city stays.
     const c = S.cities[ci];
     if (d.src.kind === 'city' && d.src.i === ci) return returnDrag();
-    const on = squadAt(c, p, DROP_SLOP), free = c.sq.indexOf(null);
-    if (on >= 0 || free < 0) { if (d.src.kind === 'vat') return swapIntoCity(d.src.i, ci, on >= 0 ? on : c.sq.length - 1); return failDrop('SQUAD FULL!', p); }
+    const plan = cityDropPlan(c, m);
+    if (plan.kind === 'swap' && d.src.kind === 'vat') return swapIntoCity(d.src.i, ci, plan.s);
+    if (plan.kind === 'none') {   // owner: a small note by the squad for ~2 s (tap it to close sooner); no pause
+      const weakest = Math.min(...squadOf(c).map(monStrength));
+      c._.note = { text: monStrength(m) < weakest ? 'This monster is weaker than your squad!' : 'This monster is no stronger than your squad!', t0: R.t };
+      Sfx.play('fail'); return returnDrag();
+    }
+    if (plan.kind !== 'join') return failDrop('SQUAD FULL!', p);
     removeFromSrc(d.src); placeInSquad(c, m);
     const q = squadPos(c, c.sq.indexOf(m));
     for (let k = 0; k < 12; k++) { const a = rand(Math.PI, Math.PI * 2); spawn(c._.parts, { type: 'dust', x: q.x + Math.cos(a) * 30, y: q.y - 6, vx: Math.cos(a) * rand(80, 180), vy: Math.sin(a) * 40, size: rand(10, 18), life: 0.8, col: '#e8dccb', drag: 3 }); }
@@ -16074,7 +16112,7 @@ function renderPortrait() {
   drawLabBg();
   for (let i = 0; i < 9; i++) drawVat(i);
   drawMachine(); drawLaserWire(); drawVillain(); drawCreate(); drawUpgrade(); drawLabFront(); drawAlchemyOffer();
-  drawTopBarP();
+  drawDexBtnP();
   for (let i = 0; i < CONFIG.panels; i++) drawCity(i);
   drawVatLabels(); drawBubble(); drawParts(R.fx); drawDragAndReturn(); drawHint(); drawTutorial(); drawSyringeCursor();
   drawSticky(); drawDexFull(); drawSpot(); drawDialog(); drawPopups(); drawAd(); drawPause();
