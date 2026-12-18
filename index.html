@@ -13633,11 +13633,18 @@ function drawUpgrade() {
     rr(-96, -nh / 2 - 1, nw, nh, 3); fs('#fff27a', 3);
     ctx.fillStyle = 'rgba(255,120,120,0.5)'; ctx.fillRect(-96 + nw / 2 - 26, -nh / 2 - 6, 52, 10);
     ctx.font = `bold ${P ? 19 : 13}px ${BODY_FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#2a1040';
-    const lines = [[st.d, `Create a Lv ${st.q.discover} monster`]];
-    lines.forEach(([ok, txt], k) => {
-      const yy = 0 + k * 21; ctx.strokeStyle = '#2a1040'; ctx.lineWidth = 2; ctx.strokeRect(-86, yy - 6, 12, 12);
-      if (ok) { ctx.beginPath(); ctx.moveTo(-84, yy); ctx.lineTo(-80, yy + 5); ctx.lineTo(-72, yy - 8); ctx.strokeStyle = '#1a9a3a'; ctx.lineWidth = 3; ctx.stroke(); }
-      ctx.fillStyle = '#2a1040'; ctx.fillText(txt, -66, yy);
+    // the text stays inside the note: a smaller font first, then two lines (portrait: the button shares its row with the dex)
+    const full = `Create a Lv ${st.q.discover} monster`, room = nw - 38;
+    let fsz = P ? 19 : 13, txts = [full];
+    if (P) {
+      while (fsz > 16 && (ctx.font = `bold ${fsz}px ${BODY_FONT}`, ctx.measureText(full).width > room)) fsz--;
+      if (ctx.measureText(full).width > room) { fsz = 19; ctx.font = `bold ${fsz}px ${BODY_FONT}`; txts = [`Create a Lv ${st.q.discover}`, 'monster']; }
+    }
+    const ok = st.d, lh2 = fsz + 3, y0 = -(txts.length - 1) * lh2 / 2;
+    ctx.strokeStyle = '#2a1040'; ctx.lineWidth = 2; ctx.strokeRect(-86, y0 - 6, 12, 12);
+    if (ok) { ctx.beginPath(); ctx.moveTo(-84, y0); ctx.lineTo(-80, y0 + 5); ctx.lineTo(-72, y0 - 8); ctx.strokeStyle = '#1a9a3a'; ctx.lineWidth = 3; ctx.stroke(); }
+    txts.forEach((txt, k) => {
+      const yy = y0 + k * lh2; ctx.fillStyle = '#2a1040'; ctx.fillText(txt, -66, yy);
       if (ok) { ctx.beginPath(); ctx.moveTo(-66, yy); ctx.lineTo(-66 + ctx.measureText(txt).width, yy); ctx.lineWidth = 2; ctx.strokeStyle = '#ff3b5c'; ctx.stroke(); }
     });
     ctx.restore();
