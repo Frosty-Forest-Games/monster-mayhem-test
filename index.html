@@ -11345,9 +11345,22 @@ const ArtV2 = (() => {
         return { x: -0.012 * W * q - 0.025 * W * kick, sx: 1 + 0.01 * q, pic: s > 0.15 ? 'atk' : 'base' }; }
       const a = eo(w); return { x: 0.012 * W * a, sx: 1 + 0.02 * a, sy: 1 - 0.025 * a, pic: w > 0.3 ? 'wind' : 'base' };
     },
+    // Shark Sherman: the treads rev (engine judder, exhaust puffs out the back) while he rears back, then he rolls forward
+    // and lunges down into the bite (speed lines), bounces on the treads and settles
+    ram(W, H, w, s, t) {
+      if (s > 0) { const k = settle(s, 2.2), d = 0.26 * W * sm(s);
+        return { x: d, rot: 0.13 * sm(s) + 0.04 * k, sx: 1 + 0.05 * k, sy: 1 - 0.06 * k, pic: s > 0.3 ? 'atk' : 'base',
+          back: () => lines(d - W * 0.5, -H * 0.4, W * 0.6 * s, 4, H * 0.3, s, H * 0.012) }; }
+      if (w < 0.78) { const a = eo(w / 0.78), j = Math.sin(t * 110) * 0.006 * W * a;
+        return { x: -0.07 * W * a + j, y: -Math.abs(Math.cos(t * 97)) * 0.006 * H * a, rot: -0.12 * a, sy: 1 + 0.04 * a, pic: w > 0.4 ? 'wind' : 'base',
+          back: () => { const ph = (t * 6) % 1; puff(-0.07 * W * a - W * (0.3 + 0.2 * ph), -H * (0.1 + 0.08 * ph), H * 0.07 * (0.6 + ph), a * (1 - ph)); } }; }
+      const b = ei((w - 0.78) / 0.22); return { x: lp(-0.07 * W, 0.26 * W, b), rot: lp(-0.12, 0.13, b), sx: lp(1, 1.08, b), sy: lp(1.04, 0.94, b), pic: 'atk',
+        ghosts: [0.3, 0.6].filter(d => b - d > 0).map((d, i) => [lp(-0.07 * W, 0.26 * W, b - d), 0, lp(-0.12, 0.13, b - d), 1, 1, 0.26 - i * 0.1]),
+        back: () => lines(lp(-0.07 * W, 0.26 * W, b) - W * 0.5, -H * 0.4, W * 0.6 * b, 4, H * 0.3, b, H * 0.012) };
+    },
   };
-  // which move each level uses (levels not listed keep the generic lean: 3-5 by choice, 18+ until their art is redone)
-  const MOVES = { 1: 'stomp', 2: 'charge', 6: 'charge', 7: 'chop', 8: 'drill', 9: 'lean', 10: 'lean', 11: 'thrust', 12: 'breathe', 13: 'shotgun', 14: 'lob', 15: 'lean', 16: 'lever', 17: 'aim' };
+  // which move each level uses (levels not listed keep the generic lean: 3-5 by choice, 19+ until their art is redone)
+  const MOVES = { 1: 'stomp', 2: 'charge', 6: 'charge', 7: 'chop', 8: 'drill', 9: 'lean', 10: 'lean', 11: 'thrust', 12: 'breathe', 13: 'shotgun', 14: 'lob', 15: 'lean', 16: 'lever', 17: 'aim', 18: 'ram' };
   // ranged: the shot is drawn from where the monster stands, so while it leaves (and for the whole flight of a beam, chain or
   // flame, which stays joined to the mouth) the body is shifted so that this emitter stays exactly there. [emitter, joined]
   const PIN = { 9: [0, 1], 10: [0, 0], 11: [0, 1], 12: [0, 1], 13: [0, 0], 14: [0, 0], 15: [0, 1], 16: [0, 0], 17: [0, 0] };
