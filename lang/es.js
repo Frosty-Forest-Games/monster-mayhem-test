@@ -465,7 +465,7 @@ STR.es = {
   'fx.squeak': '¡ÑIC!',
   'fx.quack': '¡CUAC!',
   'fx.behold': '¡CONTEMPLEN!',
-  'fx.krak': '¡CRAC!',
+  'fx.krak': '¡CRAAAC!',
   'fx.bzzz': '¡BZZZ!',
   'fx.bonk_bonk': '¡TOC-TOC!',
   'fx.swarm': '¡ENJAMBRE!',
@@ -608,7 +608,7 @@ STR.es = {
   'tut.spot.tapBerserk': '¡TOCA FURIA!',
 
   // ---------- onomatopeyas de la historia ----------
-  'fx.crunch': '¡CRONCH!', 'fx.crash': '¡CRAS!', 'fx.smash': '¡ZAS!', 'fx.kaboom': '¡CATAPUM!', 'fx.zzzap': '¡ZZZAS!', 'fx.blammo': '¡PATAPLÁN!',
+  'fx.crunch': '¡CRONCH!', 'fx.crash': '¡CRAS!', 'fx.smash': '¡ZAAAS!', 'fx.kaboom': '¡CATAPUMMM!', 'fx.zzzap': '¡ZZZAS!', 'fx.blammo': '¡PATAPLÁN!',
   'fx.mega_boom': '¡MEGA-BUM!', 'fx.krakoom': '¡CATAPLÁS!', 'fx.ultra_kaboom': '¡¡ULTRA CATAPUM!!', 'fx.omni_boom': '¡¡OMNI-BUM!!', 'fx.krakoom2': '¡¡CATAPLÁS!!',
   'fx.glorp': '¡GLOP!', 'fx.pop': '¡PLOP!',
   'fx.bam': '¡BAM!', 'fx.zzt': '¡ZZT!',
@@ -936,8 +936,8 @@ STR.es = {
   'input.merge.1': '¡PATAPLOF!',
   'input.merge.2': '¡PLAFF!',
   'input.merge.3': '¡FUSIÓN!',
-  'input.merge.4': '¡GLOP!',
-  'input.merge.5': '¡ZZZAS!',
+  'input.merge.4': '¡GLOOOP!',
+  'input.merge.5': '¡ZZZAAAS!',
   'input.merge.6': '¡ZAS-ZUUM!',
   'input.recycled': '¡RECICLADO!',
   'input.recalled': '¡DE VUELTA!',

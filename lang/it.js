@@ -456,7 +456,7 @@ STR.it = {
   'fx.skyline': 'GRATTACIELO!',
   'fx.taxi': 'TAXI!',
   'fx.fwoosh': 'FRUSH!',
-  'fx.roar_roar_roar': 'ROAR-ROAR-ROAR!',
+  'fx.roar_roar_roar': 'GRAAAR-GRAAAR!',
   'fx.sprinkle': 'CODETTE!',
   'fx.fizz_bang': 'FRIZZ-BANG!',
   'fx.thud': 'TUD!',

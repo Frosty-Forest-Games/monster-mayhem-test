@@ -606,7 +606,7 @@ STR.ja = {
   'tut.spot.tapBerserk': 'バーサークをタップ！',
 
   // ---------- 擬音 ----------
-  'fx.crunch': 'バリバリ！', 'fx.crash': 'ガシャン！', 'fx.smash': 'ドガッ！', 'fx.kaboom': 'ドカーン！', 'fx.zzzap': 'ビリビリッ！', 'fx.blammo': 'ズドン！',
+  'fx.crunch': 'バリバリ！', 'fx.crash': 'ガシャン！', 'fx.smash': 'ドガッ！', 'fx.kaboom': 'ドカーーン！', 'fx.zzzap': 'ビリビリッ！', 'fx.blammo': 'ズドン！',
   'fx.mega_boom': 'メガドーン！', 'fx.krakoom': 'ズガーン！', 'fx.ultra_kaboom': 'ウルトラドカーン！！', 'fx.omni_boom': 'オムニドーン！！', 'fx.krakoom2': 'ズガーン！！',
   'fx.glorp': 'ムニュッ！', 'fx.pop': 'ポンッ！',
   'fx.bam': 'バン！', 'fx.zzt': 'ジジッ！',
@@ -932,9 +932,9 @@ STR.ja = {
   'phone.dragIn': '1体入れよう',
 
   'input.merge.1': 'ブニョーン！',
-  'input.merge.2': 'グチャッ！',
+  'input.merge.2': 'グチャーッ！',
   'input.merge.3': '合体！',
-  'input.merge.4': 'ムニュッ！',
+  'input.merge.4': 'ムニューッ！',
   'input.merge.5': 'バチッ！',
   'input.merge.6': 'シュバッ！',
   'input.recycled': 'リサイクル！',

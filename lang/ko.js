@@ -978,9 +978,9 @@ STR.ko = {
 
   // ---------- drag and drop ----------
   'input.merge.1': '콰뽀옹!',
-  'input.merge.2': '철퍼덕!',
+  'input.merge.2': '철퍼어덕!',
   'input.merge.3': '합체!',
-  'input.merge.4': '꿀렁!',
+  'input.merge.4': '꿀러엉!',
   'input.merge.5': '콰지직!',
   'input.merge.6': '샤아앙!',
   'input.recycled': '재활용!',

@@ -392,7 +392,7 @@ STR.uk = {
   'fx.wham': 'ГЕП!',
   'fx.bonk': 'ТЮЦ!',
   'fx.pow': 'БАЦ!',
-  'fx.thwack': 'ЛЯСЬ!',
+  'fx.thwack': 'ЛЯЯЯСЬ!',
   'fx.zap': 'ДЗЖУХ!',
   'fx.blam': 'БАХ!',
   'fx.ka_pow': 'КА-БУМ!',
@@ -452,14 +452,14 @@ STR.uk = {
   'fx.zzzrrk': 'ЗЗЗРРК!',
   'fx.rumble': 'ГРРРУКІТ!',
   'fx.snore': 'ХРРР!',
-  'fx.krash': 'ТРАХ!',
+  'fx.krash': 'ТРАААХ!',
   'fx.skyline': 'ХМАРОЧОС!',
   'fx.taxi': 'ТАКСІ!',
   'fx.fwoosh': 'ФЬЮХ!',
   'fx.roar_roar_roar': 'РРР-РРР-РРР!',
   'fx.sprinkle': 'ПОСИПКА!',
   'fx.fizz_bang': 'ПШИК-БАХ!',
-  'fx.thud': 'ГУП!',
+  'fx.thud': 'ГУУУП!',
   'fx.whump': 'ГУХ!',
   'fx.hug': 'ОБІЙМАШКИ!',
   'fx.squeak': 'ПІ-І!',
@@ -472,7 +472,7 @@ STR.uk = {
   'fx.zweep': 'ВЖІУ!',
   'fx.pip_pip': 'ПІП-ПІП!',
   'fx.boom': 'БУМ!',
-  'fx.ka_boom': 'КА-БУМ!',
+  'fx.ka_boom': 'КА-БУУУМ!',
   'fx.fire': 'ВОГОНЬ!',
   'fx.ta_daa': 'ТА-ДАМ!',
   'fx.swoosh': 'ВЖУХ!',
@@ -627,7 +627,7 @@ STR.uk = {
   // the lab shakes during an upgrade
   'fx.bam': 'БАМ!', 'fx.zzt': 'ЗЗТ!',
   // a new invention bursts into view
-  'fx.bang': 'БАХ!', 'fx.ka_zing': 'КА-ДЗИНЬ!', 'fx.shazam': 'ВУАЛЯ!',
+  'fx.bang': 'БАААХ!', 'fx.ka_zing': 'КА-ДЗИНЬ!', 'fx.shazam': 'ВУАЛЯ!',
   // a shadow mutant's critical hit ("CRIT! -1.2K")
   'fx.crit': 'КРИТ!',
   'sim.statusBig': '{word} -{amt}',
@@ -998,9 +998,9 @@ STR.uk = {
 
   // ---------- drag and drop: comic words, Dr. Malevolo's lines and short messages ----------
   'input.merge.1': 'БУЛЬ-БУЛЬ!',                    // comic sound words when two monsters merge, ~9 chars
-  'input.merge.2': 'ЧВАК!',
+  'input.merge.2': 'ЧВАААК!',
   'input.merge.3': 'ЗЛИТТЯ!',
-  'input.merge.4': 'ЧВЯК!',
+  'input.merge.4': 'ЧВЯЯЯК!',
   'input.merge.5': 'КА-ДЗЖУХ!',
   'input.merge.6': 'ШУРХ-БАХ!',
   'input.recycled': 'НА БРУХТ!',                   // comic word

@@ -395,7 +395,7 @@ STR.pl = {
   'fx.pow': 'PAC!',
   'fx.thwack': 'TRZAS!',
   'fx.zap': 'BZYK!',
-  'fx.blam': 'BAM!',
+  'fx.blam': 'BAAAM!',
   'fx.ka_pow': 'KA-PAC!',
   'fx.splat': 'PLASK!',
   'fx.splorch': 'CHLUP!',
@@ -472,7 +472,7 @@ STR.pl = {
   'fx.swarm': 'RÓJ!',
   'fx.zweep': 'ZIUUP!',
   'fx.pip_pip': 'PIP PIP!',
-  'fx.boom': 'BUM!',
+  'fx.boom': 'BUUUM!',
   'fx.ka_boom': 'KA-BUUM!',
   'fx.fire': 'OGNIA!',
   'fx.ta_daa': 'TA-DAM!',
@@ -613,7 +613,7 @@ STR.pl = {
   'fx.mega_boom': 'MEGA-BUM!', 'fx.krakoom': 'KRABUM!', 'fx.ultra_kaboom': 'ULTRA KABUM!!', 'fx.omni_boom': 'OMNI-BUM!!', 'fx.krakoom2': 'KRABUM!!',
   'fx.glorp': 'GLUP!', 'fx.pop': 'PYK!',
   'fx.bam': 'BAM!', 'fx.zzt': 'ZZT!',
-  'fx.bang': 'BUCH!', 'fx.ka_zing': 'KA-DZYŃ!', 'fx.shazam': 'ŚMIG!',
+  'fx.bang': 'BUUUCH!', 'fx.ka_zing': 'KA-DZYŃ!', 'fx.shazam': 'ŚMIG!',
   'fx.crit': 'KRYT!',
   'sim.statusBig': '{word} -{amt}',
 
@@ -946,9 +946,9 @@ STR.pl = {
 
   // ---------- przeciąganie: komiksowe słowa, teksty doktora i krótkie komunikaty ----------
   'input.merge.1': 'KA-BLUP!',
-  'input.merge.2': 'CHLUP!',
+  'input.merge.2': 'CHLUUUP!',
   'input.merge.3': 'FUZJA!',
-  'input.merge.4': 'GLUP!',
+  'input.merge.4': 'GLUUUP!',
   'input.merge.5': 'KA-BZYK!',
   'input.merge.6': 'SZUUUM!',
   'input.recycled': 'PRZETWORZONY!',
