@@ -14818,7 +14818,7 @@ function drawCreate() {
   if (fk < 3.5) {   // a sticker on the button's corner: the new price belongs to a better monster
     const s = fk < 0.3 ? easeOutBack(fk / 0.3) : 1, al = fk > 3 ? (3.5 - fk) / 0.5 : 1;
     ctx.save(); ctx.globalAlpha = al; ctx.translate(CREATE.x + CREATE.w - 12, CREATE.y - 16); ctx.rotate(0.12); ctx.scale(s * 0.9, s * 0.9);
-    burst(0, 0, 44, 12, '#ffb300', R.t * 0.8, 0.74, 4); ctextFit(T('lab.create.now'), 0, -10, 16, 62, '#fff', OL, 4); ctextFit(T('lab.create.nowLv', { lv: S.lab }), 0, 9, 20, 66, '#fff36b', OL, 5); ctx.restore();
+    burst(0, 0, 44, 12, '#ffb300', R.t * 0.8, 0.74, 4); ctextFit(T('lab.create.now'), 0, -10, 19, 62, '#fff', OL, 4); ctextFit(T('lab.create.nowLv', { lv: S.lab }), 0, 9, 20, 66, '#fff36b', OL, 5); ctx.restore();
   }
   addHit(CREATE, clickCreate);
 }
@@ -15044,7 +15044,7 @@ function drawMachinePic(x, y, s, o) {
 function drawSecPic(key, x, y, s, st) {
   const sr = SECS[key](), draw = secFns()[key];
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(-(sr.x + sr.w / 2), -(sr.y + sr.h / 2));
-  secWindow(sr); ctx.save(); rr(sr.x, sr.y, sr.w, sr.h, 12); ctx.clip(); draw(sr, st); ctx.restore(); secRim(sr);
+  R.secPic = true; secWindow(sr); ctx.save(); rr(sr.x, sr.y, sr.w, sr.h, 12); ctx.clip(); draw(sr, st); ctx.restore(); secRim(sr); R.secPic = false;
   ctx.restore();
 }
 
@@ -16733,7 +16733,7 @@ function machineHousingP() {
 }
 function secLabelP(r, text, col) {
   rr(r.x + 4, r.y + 4, r.w - 8, 26, 8); fs('#2a2438', 2.5);
-  ctextFit(text, r.x + r.w / 2, r.y + 18, 19, r.w - 16, col, null);
+  if (!R.secPic) ctextFit(text, r.x + r.w / 2, r.y + 18, 19, r.w - 16, col, null);   // in a dialog's small picture the dialog title says it, readably
 }
 const secBody = r => ({ y: r.y + 34, h: r.h - 38 });
 // a short label of one or two lines ('\n' in the text), centred on (x, y), each line shrunk to width w
