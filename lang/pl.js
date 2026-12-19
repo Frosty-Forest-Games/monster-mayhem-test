@@ -399,7 +399,7 @@ STR.pl = {
   'fx.ka_pow': 'KA-PAC!',
   'fx.splat': 'PLASK!',
   'fx.splorch': 'CHLUP!',
-  'fx.blorp': 'BLURP!',
+  'fx.blorp': 'BULP!',
   'fx.clonk': 'STUK!',
   'fx.clang': 'BRZDĘK!',
   'fx.splosh': 'CHLAP!',
@@ -435,7 +435,7 @@ STR.pl = {
   'fx.chuff': 'CZUCH!',
   'fx.vrrrm': 'WRRRUM!',
   'fx.kra_koom': 'KRA-BUM!',
-  'fx.fwump': 'FUMP!',
+  'fx.fwump': 'BUF!',
   'fx.poof': 'PUF!',
   'fx.spore': 'PFFF!',
   'fx.skreee': 'SKRIII!',
@@ -486,7 +486,7 @@ STR.pl = {
   'fx.ka_thoom': 'KA-DUUM!',
   'fx.bzzzzt': 'BZZZZT!',
   'fx.zzzrakk': 'ZZZRAKK!',
-  'fx.skzzaap': 'SKZZAAP!',
+  'fx.skzzaap': 'TRZZASK!',
   'fx.kra_shhoom': 'KRA-SZUUM!',
   'fx.ka_thrakk': 'KA-TRACH!',
   'fx.fwoosshh': 'FSZUUSZ!',
@@ -613,7 +613,7 @@ STR.pl = {
   'fx.mega_boom': 'MEGA-BUM!', 'fx.krakoom': 'KRABUM!', 'fx.ultra_kaboom': 'ULTRA KABUM!!', 'fx.omni_boom': 'OMNI-BUM!!', 'fx.krakoom2': 'KRABUM!!',
   'fx.glorp': 'GLUP!', 'fx.pop': 'PYK!',
   'fx.bam': 'BAM!', 'fx.zzt': 'ZZT!',
-  'fx.bang': 'BANG!', 'fx.ka_zing': 'KA-DZYŃ!', 'fx.shazam': 'HOKUS-POKUS!',
+  'fx.bang': 'BUCH!', 'fx.ka_zing': 'KA-DZYŃ!', 'fx.shazam': 'ŚMIG!',
   'fx.crit': 'KRYT!',
   'sim.statusBig': '{word} -{amt}',
 
@@ -749,7 +749,6 @@ STR.pl = {
   // =====================================================================
   // LABORATORIUM I PANEL MIASTA
   // =====================================================================
-  'lab.title': 'LABORATORIUM CHAOSU',
   'lab.subtitle': 'Ściśle tajna kryjówka doktora Malevolo',
   'lab.perSec': '+{amt} monet / s',
   'lab.pct': '{n}%',

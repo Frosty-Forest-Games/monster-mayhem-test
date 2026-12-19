@@ -787,7 +787,6 @@ STR.ru = {
   // ЛАБОРАТОРИЯ И ГОРОД
   // =====================================================================
   // --- lab header (top left) ---
-  'lab.title': 'МОНСТРО-ЛАБОРАТОРИЯ',                              // the game's lab title, big; ~20 chars
   'lab.subtitle': 'Сверхсекретное логово Доктора Малеволо',          // small line under the title; ~36 chars
   'lab.perSec': '+{amt} / сек',                             // under the coin counter: income per second; ~22 chars
   'lab.pct': '{n}%',                                              // a percentage

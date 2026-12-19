@@ -787,7 +787,6 @@ STR.uk = {
   // ЛАБОРАТОРІЯ ТА МІСТО
   // =====================================================================
   // --- lab header (top left) ---
-  'lab.title': 'МОНСТРО-ЛАБОРАТОРІЯ',                              // the game's lab title, big; ~20 chars
   'lab.subtitle': 'Цілком таємне лігво Доктора Малеволо',          // small line under the title; ~36 chars
   'lab.perSec': '+{amt} / сек',                             // under the coin counter: income per second; ~22 chars
   'lab.pct': '{n}%',                                              // a percentage

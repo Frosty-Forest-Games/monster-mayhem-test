@@ -767,7 +767,6 @@ STR.ko = {
   // THE LAB (LEFT / BOTTOM) AND THE CITY PANEL
   // =====================================================================
   // --- lab header ---
-  'lab.title': '몬스터 대혼란 연구소',
   'lab.subtitle': '말레볼로 박사의 일급비밀 악당 소굴',
   'lab.perSec': '초당 +{amt} 코인',
   'lab.pct': '{n}%',
