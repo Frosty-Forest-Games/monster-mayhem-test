@@ -452,6 +452,7 @@ STR.fr = {
   'fx.zzzrrk': 'ZZZRRK !',
   'fx.rumble': 'GRONDE !',
   'fx.snore': 'RRRONF !',
+  'fx.sigh': 'PFFFOU !',
   'fx.krash': 'BRAAAC !',
   'fx.skyline': 'GRATTE-CIEL !',
   'fx.taxi': 'TAXI !',

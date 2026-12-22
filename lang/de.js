@@ -453,6 +453,7 @@ STR.de = {
   'fx.zzzrrk': 'ZZZRRK!',
   'fx.rumble': 'RUMPEL!',
   'fx.snore': 'SCHNARCH!',
+  'fx.sigh': 'SEUFZ!',
   'fx.krash': 'KRAAACH!',
   'fx.skyline': 'SKYLINE!',
   'fx.taxi': 'TAXI!',

@@ -452,6 +452,7 @@ STR.tr = {
   'fx.zzzrrk': 'ZZZIRK!',
   'fx.rumble': 'GÜRÜL!',
   'fx.snore': 'HOR HOR!',
+  'fx.sigh': 'OFFF!',
   'fx.krash': 'KÜTÜR!',
   'fx.skyline': 'SİLÜET!',
   'fx.taxi': 'TAKSİ!',

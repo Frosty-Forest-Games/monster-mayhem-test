@@ -452,6 +452,7 @@ STR.ru = {
   'fx.zzzrrk': 'ЗЗЗРРК!',
   'fx.rumble': 'ГРРРОХОТ!',
   'fx.snore': 'ХРРР!',
+  'fx.sigh': 'УФФФ!',
   'fx.krash': 'ТРАААХ!',
   'fx.skyline': 'НЕБОСКРЁБ!',
   'fx.taxi': 'ТАКСИ!',

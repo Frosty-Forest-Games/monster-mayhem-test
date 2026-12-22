@@ -452,6 +452,7 @@ STR.ja = {
   'fx.zzzrrk': 'ジジジッ！',
   'fx.rumble': 'ゴゴゴゴ！',
   'fx.snore': 'グーグー！',
+  'fx.sigh': 'ハァー！',
   'fx.krash': 'ガッシャーン！',
   'fx.skyline': 'スカイライン！',
   'fx.taxi': 'タクシー！',

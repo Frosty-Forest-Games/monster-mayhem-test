@@ -453,6 +453,7 @@ STR.pl = {
   'fx.zzzrrk': 'ZZZRRK!',
   'fx.rumble': 'DUDUDU!',
   'fx.snore': 'CHRRR!',
+  'fx.sigh': 'UFFF!',
   'fx.krash': 'KRACH!',
   'fx.skyline': 'PANORAMA!',
   'fx.taxi': 'TAXI!',

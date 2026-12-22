@@ -452,6 +452,7 @@ STR.uk = {
   'fx.zzzrrk': 'ЗЗЗРРК!',
   'fx.rumble': 'ГРРРУКІТ!',
   'fx.snore': 'ХРРР!',
+  'fx.sigh': 'УФФФ!',
   'fx.krash': 'ТРАААХ!',
   'fx.skyline': 'ХМАРОЧОС!',
   'fx.taxi': 'ТАКСІ!',

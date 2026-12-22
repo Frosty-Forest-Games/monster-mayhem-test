@@ -452,6 +452,7 @@ STR.es = {
   'fx.zzzrrk': '¡ZZZRRK!',
   'fx.rumble': '¡RETUMBO!',
   'fx.snore': '¡RONC!',
+  'fx.sigh': '¡UUUF!',
   'fx.krash': '¡CRAAAS!',
   'fx.skyline': '¡RASCACIELOS!',
   'fx.taxi': '¡TAXI!',

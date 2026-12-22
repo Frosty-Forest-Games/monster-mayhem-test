@@ -452,6 +452,7 @@ STR.pt = {
   'fx.zzzrrk': 'ZZZRRK!',
   'fx.rumble': 'BRRRUM!',
   'fx.snore': 'RONC!',
+  'fx.sigh': 'UFFF!',
   'fx.krash': 'CRÁÁS!',
   'fx.skyline': 'ARRANHA-CÉU!',
   'fx.taxi': 'TÁXI!',

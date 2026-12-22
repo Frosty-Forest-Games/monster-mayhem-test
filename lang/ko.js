@@ -452,6 +452,7 @@ STR.ko = {
   'fx.zzzrrk': '지지지직!',
   'fx.rumble': '우르릉!',
   'fx.snore': '쿨쿨!',
+  'fx.sigh': '휴우!',
   'fx.krash': '쾅창!',
   'fx.skyline': '빌딩 투척!',
   'fx.taxi': '택시!',

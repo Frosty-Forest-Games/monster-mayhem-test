@@ -452,6 +452,7 @@ STR.zh = {
   'fx.zzzrrk': '滋滋咔！',
   'fx.rumble': '轰隆隆！',
   'fx.snore': '呼噜！',
+  'fx.sigh': '呼呜——！',
   'fx.krash': '哗啦啦！',
   'fx.skyline': '天际线！',
   'fx.taxi': '出租车！',
