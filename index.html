@@ -1448,7 +1448,7 @@ const CONFIG = {
     // ONE-HOUR BUILD (owner, 2026-12): a typical player without ads waits for coins about 12–15% of the time, mostly a few
     // seconds at a time, and never much more in any 10 minutes. Fitted with tools/econ-sim (run_pace.sh, pacing.js):
     // higher = more waiting; the dip around Lv 14 keeps it even (Lv 11 and 14 raise the income). PROVISIONAL numbers.
-    createSec: [[1, 6.4], [5, 9.6], [10, 8.6], [12, 6.9], [14, 6.4], [16, 7.3], [20, 8.2], [23, 9], [28, 9.6], [33, 9.4], [35, 9.1], [37, 8.5], [38, 8.4]],   // [best level, seconds]: piecewise-linear
+    createSec: [[1, 6.9], [5, 10.4], [10, 9.3], [12, 7.5], [14, 6.9], [16, 7.9], [20, 8.9], [23, 9.7], [28, 10.4], [33, 10.2], [35, 9.8], [37, 9.2], [38, 9.1]],   // [best level, seconds]: piecewise-linear
     discountFull: 7,                             // full creation price from this level; discountStart at Lv 1
     // §4.21: the discount covers the first minutes, while the city fills up and fewer monsters earn than the price assumes.
     // With 2 slots instead of 3 one deployed monster is half the reference, not a third, so the start is 0.6 (= 0.4 × 3/2):
@@ -1459,6 +1459,10 @@ const CONFIG = {
     // player who never watches an ad can keep spawning and merging. Prices that follow income (golden targets, inventions,
     // laser upgrades, research transports) use the unmultiplied base income and are unchanged. Not a hard number.
     incomeMult: 1.3,
+    // ONE-HOUR BUILD (owner, 2026-12-24): quick players spend faster than the city earns, and waited 38% of the time. When a
+    // player is short of coins for more than `from` of the time (running average over about `avgSec` s), destroyed enemies
+    // pay more, up to × `max` at `full`. The typical player hardly touches it; it also trims the worst stretches. PROVISIONAL numbers.
+    keepUp: { avgSec: 240, from: 0.18, full: 0.26, max: 4 },
     // Round 6 (fix B): buying a lab upgrade pays labBonusFill × the creation price as a bonus when the new lab is revealed,
     // enough to fill the 9 vats with the new base-level monsters, and then some (merging frees vats). 10 → 14 in the
     // follow-up ("a bit more"). Not a hard number.
@@ -13007,7 +13011,7 @@ function resetGame() {
   try { localStorage.removeItem(CONFIG.save.key); } catch (e) {}
   S = newState(); S.cities = Array.from({ length: CONFIG.panels }, (_, i) => newCity(i));
   Object.assign(R, { fx: [], drag: null, ret: null, flies: [], dialog: null, ad: null, toast: null, popups: [], golden: null, bossOverlay: null,
-    sticky: false, dex: false, laserTargeting: false, hint: null, syringe: false, spot: null, tutDelay: {}, alchHist: null, clicks: [], labFx: { upT: 0, fromLab: 1 }, endT: null, compAppear: null, mineDecl: 0, createFlashT: 0 });
+    sticky: false, dex: false, laserTargeting: false, hint: null, syringe: false, spot: null, tutDelay: {}, alchHist: null, shortAvg: 0, clicks: [], labFx: { upT: 0, fromLab: 1 }, endT: null, compAppear: null, mineDecl: 0, createFlashT: 0 });
 }
 
 </script>
@@ -13380,6 +13384,9 @@ function damage(c, e, dmg, lv, opts = {}) {
 }
 // Destruction coin multiplier: Rush and Berserk each multiply it (round 5 follow-up).
 function lootMult(c) { return (rushOn(c) ? CONFIG.rush.lootMult : 1) * (squadBz(c) ? CONFIG.berserk.lootMult : 1); }   // §4.21: one Berserk boosts the squad: ×2, not ×4
+// ONE-HOUR BUILD: what a player who is often short of coins gets on top of the destruction coins (CONFIG.economy.keepUp), so
+// a quick player doesn't wait much longer than the typical one. R.shortAvg: the running share of time short of coins.
+function keepUp() { const k = CONFIG.economy.keepUp; return 1 + (k.max - 1) * clamp(((R.shortAvg || 0) - k.from) / (k.full - k.from), 0, 1); }
 function killEnc(c, e, lv) {
   const i = c.enc.indexOf(e); if (i < 0) return;
   const lm = lootMult(c);   // before the target leaves: a boss killed while a Rush waits (paused) pays no Rush coins (§4.21)
@@ -13387,7 +13394,7 @@ function killEnc(c, e, lv) {
   const x = encX(c, e), w = e.w * e.scale, h = e.h * e.scale;
   const col = e.obj && e.obj.col ? e.obj.col : ['#8fa6c8', '#7a8a5a', '#ff8ab0'][c.w];
   explodeTarget(c._.parts, x, w, h, col, Math.max(visLv(lv), e.boss ? 8 : 1), e.boss ? null : wordFor(lv));
-  const got = e.reward * lm * CONFIG.economy.incomeMult * lateK('income');   // round 5: Rush / Berserk double the coins from destruction; round 8: late-game boost
+  const got = e.reward * lm * CONFIG.economy.incomeMult * lateK('income') * keepUp();   // round 5: Rush / Berserk double the coins from destruction; round 8: late-game boost
   S.coins += got;
   floatCoins(c._.parts, got, clamp(x + 30, 80, PW - 80), clamp(GY - h + 60, TY + 40, GY - 22));
   if (lm > 1) spawn(c._.parts, { type: 'msg', text: T('sim.xCoins', { n: lm, mult: lm }), x: clamp(x + 30, 80, PW - 80), y: clamp(GY - h + 28, TY + 10, GY - 52), vy: -45, life: 1.3, size: 22, col: '#ffe66d' });
@@ -13578,7 +13585,9 @@ function updateAlchemy(dt) {
   h.acc += dt;
   if (h.acc >= 1) {   // one sample per second of play
     h.acc -= 1; const st = labUpgradeState();
-    h.s.push({ starved: (firstEmpty() >= 0 && S.coins < creationCost()) || (!st.max && st.done && !st.afford), c: S.created, m: S.merges || 0 });
+    const starved = (firstEmpty() >= 0 && S.coins < creationCost()) || (!st.max && st.done && !st.afford);
+    R.shortAvg = (R.shortAvg || 0) + ((starved ? 1 : 0) - (R.shortAvg || 0)) / CONFIG.economy.keepUp.avgSec;
+    h.s.push({ starved, c: S.created, m: S.merges || 0 });
     if (h.s.length > ac.window) h.s.shift();
   }
   if (R.alch) {
