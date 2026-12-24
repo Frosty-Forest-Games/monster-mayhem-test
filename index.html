@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
-<head><meta name="robots" content="noindex, nofollow">
+<head>
+<meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Monster Mayhem Merge</title>
@@ -1748,8 +1749,11 @@ const CONFIG = {
   // earnings don't buy `spawns` monsters. It pays `spawns` creations' worth, needs no ad, comes on top of the normal ones,
   // and rests `cooldown` s.
   safety: { gap: 2, spawns: 8, waitSec: 20, cooldown: 90, after: 120 },
-  // The end of the game: seconds between the last boss's explosion and the "The world is now yours!" screen.
-  ending: { delay: 3 },
+  // The end of the game: seconds between the last boss's explosion and the finale (finale.js). Its pictures (~1 MB) are fetched
+  // from city `loadFrom` (0..29) on; if they still aren't there `wait` s later, the plain "The world is now yours!" screen comes.
+  // link: ?finale in the address starts the finale directly, without touching the saved game (test pages and development only;
+  // tools/build.py switches it off in the build for Poki).
+  ending: { delay: 3, wait: 8, loadFrom: 24, link: true },
 
   // ---- Boss rewards (spec §18) ----
   // Owner (round 6): clicking the grey CREATE button (round 8 follow-up: CREATE only) for lack of coins offers an ad that "mines" coins worth
@@ -1867,6 +1871,14 @@ const Sfx = (() => {
     eureka() { [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.2, 'square', 0.12, 1, i * 0.08)); laugh(0.4); },
     laugh(d = 0) { laugh(d); },
     fail() { tone(300, 0.25, 'square', 0.1, 0.5); },
+    // the finale (finale.js)
+    crack() { noise(0.18, 0.4, 2600, 1.2, 0, 'bandpass'); noise(0.12, 0.3, 1500, 1.5, 0.09, 'bandpass'); tone(150, 0.12, 'square', 0.1, 0.5); },
+    boing() { tone(260, 0.2, 'sine', 0.26, 2.3); tone(390, 0.12, 'sine', 0.1, 1.9, 0.05); },
+    leap() { tone(300, 1.1, 'sine', 0.16, 3.2); tone(450, 1.1, 'triangle', 0.05, 3.2, 0.05); },
+    catch() { tone(180, 0.18, 'sine', 0.3, 0.6); [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.45, 'sine', 0.12, 1, 0.08 + i * 0.07)); },
+    purr() { for (let i = 0; i < 7; i++) tone(92 + (i % 2) * 8, 0.07, 'triangle', 0.12, 0.9, i * 0.075); },
+    cheer() { [330, 415, 494].forEach((f, i) => tone(f * rand(0.96, 1.04), 0.32, 'sawtooth', 0.035, 1.35, i * 0.03)); noise(0.45, 0.09, 1500, 0.6, 0, 'bandpass'); },
+    firework() { noise(0.55, 0.16, rand(700, 1300), 0.5); tone(rand(75, 100), 0.35, 'sine', 0.2, 0.4); for (let i = 0; i < 5; i++) tone(rand(1500, 3200), 0.06, 'square', 0.02, 1, 0.15 + i * 0.06); },
     bang() { noise(0.35, 0.5, 700, 0.6); tone(85, 0.3, 'sine', 0.45, 0.5); tone(1400, 0.08, 'square', 0.08, 0.4); },
   };
   function laugh(d) { for (let i = 0; i < 5; i++) tone(420 - i * 18, 0.1, 'triangle', 0.14, 0.8, d + i * 0.13); }
@@ -2299,6 +2311,27 @@ const Music = (() => {
       } },
   ];
 
+  // ---------- the finale's own score (finale.js): the doctor's theme once more, first sneaky, then in a major key as a music
+  // box while he holds Blobbo, then with the whole band. `at`: when a part starts, in seconds of the finale; the last one loops.
+  const HAPPY = 'A4 . C#5 B4 A4 . E4 . | F#4 . A4 . G#4 . . . | A4 . C#5 B4 A4 . E5 . | F#5 . E5 . C#5 B4 G#4 B4';
+  const HAPPY_END = 'A4 . C#5 B4 A4 . E4 . | F#4 . A4 . G#4 . . . | A4 . C#5 B4 A4 . E5 . | F#5 . G#5 . A5 . . .';
+  const HAPPY_PROG = 'A | F#m E | A | D E', HAPPY_END_PROG = 'A | F#m E | A | D A';
+  const FIN = [
+    { at: 0.3, bpm: 112, beats: 4, sub: 2, bars: 2, vol: 1, prog: 'Am | F E', play(x) { x.pad('pad', { vel: 1.4 }); x.bass('sub', 'R:8', { vel: 0.9 }); x.bass('timp', x.b ? 'R . R . R R R R' : 'R:8', { oct: -1, vel: 0.5 }); } },
+    { at: 4.6, bpm: 112, beats: 4, sub: 2, bars: 2, vol: 1.35, prog: 'Am | F E', play(x) { x.mel('bassoon', THEME, { stac: 0.6 }); x.mel('pizz', THEME_BASS); x.drum('blockHi', '..x...x.', 0.4); x.drum('blockLo', 'x...x...', 0.35); } },
+    { at: 8.9, bpm: 80, beats: 4, sub: 2, bars: 4, vol: 1.25, prog: HAPPY_PROG, play(x) {
+      x.mel('celesta', HAPPY, { oct: 1, vel: 1.1 }); x.arp('celesta', '0 2 1 2 0 2 1 2', { oct: 4, vel: 0.35 }); x.pad('pad', { vel: x.b ? 1.1 : 0.7 });
+      if (x.b) { x.bass('sub', 'R:8', { vel: 0.6 }); x.mel('clar', HAPPY, { oct: 0, vel: 0.45 }); }
+      if (x.last) { x.bass('timp', 'R R R R R R R R', { oct: -1, vel: 0.6 }); x.fill('snare', 2, 0.6); }
+    } },
+    { at: 20.9, bpm: 112, beats: 4, sub: 2, bars: 8, vol: 1.25, prog: HAPPY_PROG + ' | ' + HAPPY_END_PROG, play(x) {
+      const MEL = x.b < 4 ? HAPPY : HAPPY_END;
+      x.mel('brass', MEL, { oct: 1, vel: 1.1 }); x.mel('lead', MEL, { oct: 1, vel: 0.55 }); x.mel('celesta', MEL, { oct: 1, vel: 0.7 }); if (x.b >= 4) x.mel('trumpet', MEL, { vel: 0.6 });
+      x.pad('organ', { vel: 0.6, oct: 4 }); x.pad('pad', { vel: 1.2 }); x.bass('tuba', 'R . 5_ . R . 5_ .'); x.bass('timp', 'R:4 5_:4', { oct: -1, vel: 0.5 });
+      x.drum('kick', 'x...x...'); x.drum('snare', '..x...xx', 0.55); x.drum('tamb', 'xxxxxxxx', 0.4); if (x.b % 4 === 0) x.hit('crash', 0, 0.8); if (x.last) x.hit('crash', 4, 0.9);
+    } },
+    { at: 38.04, bpm: 80, beats: 4, sub: 2, bars: 4, vol: 0.9, prog: HAPPY_PROG, play(x) { x.mel('celesta', HAPPY, { oct: 1 }); x.arp('celesta', '0 2 1 2 0 2 1 2', { oct: 4, vel: 0.3 }); x.pad('pad'); x.bass('sub', 'R:8', { vel: 0.5 }); } },
+  ];
   // Section levels, from tools/music_preview.js loudness readings: calm sections about -43 LUFS in game,
   // busy ones about -39.5 (the old 4-bar theme was -42).
   const LEVEL = { "Malevolo's Theme": 0.88, "Sneaky Pizzicato": 1.27, "Minion March": 1.14, "Theremin Nocturne": 0.60, "Mad Scientist Waltz": 1.38, "Harpsichord Variation": 1.22, "Bubbling Lab": 0.68, "Evil Plan Fanfare": 0.81, "Tarantella of Doom": 1.48, "Sneaky Pizzicato II": 1.55, "Sneaky Swing": 1.43, "Organ of Doom": 0.97, "Bubbling Lab II": 0.64, "The Chase": 1.02, "Circus Galop": 1.08, "Music Box Lullaby": 1.06, "Finale": 0.90 };
@@ -2309,6 +2342,12 @@ const Music = (() => {
     if (s.chords.length !== s.bars) throw new Error(`Music: ${s.name} has ${s.chords.length} chord bars, expected ${s.bars}`);
     s.start = BARS.length; for (let b = 0; b < s.bars; b++) BARS.push([si, b]);
   });
+  const FBARS = [];   // [part, bar, start (s)]
+  FIN.forEach(s => {
+    s.tr = 0; s.spb = s.beats * s.sub; s.sd = 60 / s.bpm / s.sub; s.dur = s.spb * s.sd; s.chords = s.prog.split('|').map(bc => bc.trim().split(/\s+/).map(c => chord(c, 0)));
+    for (let b = 0; b < s.bars; b++) FBARS.push([s, b, s.at + b * s.dur]);
+  });
+  const LOOP = FIN[FIN.length - 1], finBar = k => k < FBARS.length ? FBARS[k] : (i => [LOOP, i % LOOP.bars, LOOP.at + i * LOOP.dur])(k - FBARS.length + LOOP.bars);
   function playBar(k, t0) { const [si, b] = BARS[k % BARS.length], s = SECTIONS[si]; s.play(bar(s, si, b, t0)); return s.dur; }
 
   // ---------- the classic tune: the game's original 4-bar loop, note for note ----------
@@ -2327,11 +2366,21 @@ const Music = (() => {
 
   // ---------- live playback: schedule a little ahead ----------
   const STYLE_KEY = 'monster-mayhem-music';
-  let style = 'suite', run = null;
+  let style = 'suite', run = null, fin = null;   // fin: the finale's score is playing: { t: the finale's clock, k: the next bar }
   try { if (localStorage.getItem(STYLE_KEY) === 'classic') style = 'classic'; } catch (e) { /* storage unavailable */ }
   function tick() {
     if (!ac || ac.state !== 'running') return;
     const now = ac.currentTime;
+    if (fin) {
+      if (fin.base == null || Math.abs(now - fin.base - fin.t) > 0.15) fin.base = now - fin.t;   // the audio clock keeps the beat; the finale's clock corrects it only when they drift apart
+      const at0 = now - fin.base;
+      for (let g = 0; g < 400; g++) {
+        const [s, b, at] = finBar(fin.k), wait = at - at0;
+        if (wait > 0.3) break;
+        fin.k++; if (wait > -0.08) s.play(bar(s, 90 + FIN.indexOf(s), b, now + Math.max(0.01, wait)));   // later than that (skipped ahead): leave the bar out
+      }
+      return;
+    }
     if (nextT < now) nextT = now + 0.05;                                 // fell behind (stalled tab): skip ahead
     while (nextT < now + 0.3) {
       if (style === 'classic') { classicStep(nextT - now, run); nextT += C_STEP; }
@@ -2343,7 +2392,7 @@ const Music = (() => {
     const ctx = Sfx.ctx, old = run;
     if (old) { old.gain.setTargetAtTime(0, ctx.currentTime, 0.08); setTimeout(() => old.disconnect(), 4000); }
     run = ctx.createGain(); run.connect(Sfx.musicBus);
-    if (style === 'suite') setup(ctx, run); else { ac = ctx; cstep = 0; }
+    if (style === 'suite' || fin) setup(ctx, run); else { ac = ctx; cstep = 0; }
     nextT = ctx.currentTime + 0.1;
   }
   function start() {
@@ -2351,6 +2400,12 @@ const Music = (() => {
     pos = 0; begin();
     timer = setInterval(tick, 50); tick();
   }
+  // The finale tells the time every frame (so the music follows pauses and slow frames) and `cut` when it starts or jumps.
+  function finale(t, cut) {
+    if (!fin || cut) { fin = { t, k: 0 }; if (timer && Sfx.ctx) begin(); }
+    fin.t = t;
+  }
+  function finaleEnd() { if (!fin) return; fin = null; pos = 0; if (timer && Sfx.ctx) begin(); }   // back to the suite, from the top
   function setStyle(s) {
     if (s !== 'suite' && s !== 'classic') return style;
     if (s !== style) { style = s; if (timer) { begin(); tick(); } }
@@ -2370,7 +2425,7 @@ const Music = (() => {
     return t;
   }
   const info = () => SECTIONS.map(s => ({ name: s.name, start: s.start, bars: s.bars, seconds: s.bars * s.dur }));
-  return { start, setStyle, get style() { return style; }, jump, render, info };
+  return { start, finale, finaleEnd, setStyle, get style() { return style; }, jump, render, info };
 })();
 
 </script>
@@ -14031,7 +14086,7 @@ function update(dt) {
   updateVillain(dt);
   for (let i = 0; i < 9; i++) R.vatShake[i] = Math.max(0, R.vatShake[i] - dt * 1.5);
   R.btnPress = Math.max(0, R.btnPress - dt); R.coinPulse = Math.max(0, R.coinPulse - dt);
-  if (R.popups.length) R.popups[0].t += dt;
+  if (R.popups.length && !(R.popups[0].kind === 'finale' && (R.rotate || R.hidden))) R.popups[0].t += dt;
   if (R.ret) { R.ret.t += dt / 0.2; if (R.ret.t >= 1) { R.ret.m._hidden = false; R.ret = null; } }
   for (let i = R.flies.length - 1; i >= 0; i--) {   // round 8: a swapped-out city monster hopping back into its vat
     const f = R.flies[i]; f.t += dt / f.dur; if (f.t < 1) continue;
@@ -15119,13 +15174,16 @@ function labEraLayers(L, era, t, th) {
 function drawConquestPlaque() {
   const n = conquests(); if (!n) return;
   const P = LAY.portrait, board = !P && eraOf(labShown()) === 0, w = P ? Math.min(236, LAY.doc.w - 8) : board ? 216 : 262, h = P ? 46 : board ? 34 : 52;
-  const cx = P ? LAY.doc.x + LAY.doc.w / 2 : board ? 625 : 646, cy = P ? LAY.doc.y + 12 + h / 2 : board ? 256 : 152, x = cx - w / 2, y = cy - h / 2, r = h * 0.3;
+  brassPlaque(n, P ? LAY.doc.x + LAY.doc.w / 2 : board ? 625 : 646, P ? LAY.doc.y + 12 + h / 2 : board ? 256 : 152, w, h, P ? 23 : board ? 18 : 24);
+}
+function brassPlaque(n, cx, cy, w, h, size) {   // (also stamped at the end of the finale)
+  const x = cx - w / 2, y = cy - h / 2, r = h * 0.3;
   rr(x + 4, y + 5, w, h, 8); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
   rr(x, y, w, h, 8); fs('#e0a52a', 4); rr(x + 5, y + 5, w - 10, h - 10, 5); fs('#ffd45a', 2);
   const gl = (R.t * 0.22) % 1.6; ctx.save(); rr(x + 5, y + 5, w - 10, h - 10, 5); ctx.clip(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff';   // a glint now and then
   ctx.beginPath(); ctx.moveTo(x + gl * w, y); ctx.lineTo(x + gl * w + 18, y); ctx.lineTo(x + gl * w - 4, y + h); ctx.lineTo(x + gl * w - 22, y + h); ctx.closePath(); ctx.fill(); ctx.restore();
   const gx = x + 14 + r; circ(gx, cy, r, '#3b9bff', 3); ctx.save(); ctx.beginPath(); ctx.arc(gx, cy, r - 1.5, 0, Math.PI * 2); ctx.clip(); ell(gx - r * 0.35, cy - r * 0.3, r * 0.5, r * 0.4, '#4be08a', 0); ell(gx + r * 0.45, cy + r * 0.35, r * 0.45, r * 0.5, '#4be08a', 0); ctx.restore();
-  ctextFit(T('lab.conquests', { n }), gx + r + 8 + (w - 2 * r - 34) / 2, cy + 1, P ? 23 : board ? 18 : 24, w - 2 * r - 36, '#4a2a08', null);
+  ctextFit(T('lab.conquests', { n }), gx + r + 8 + (w - 2 * r - 34) / 2, cy + 1, size, w - 2 * r - 36, '#4a2a08', null);
 }
 function drawLabBg() {
   const L = labShown(), rk = labRevealK(), era = eraOf(L), t = R.t, th = LAB_THEME[L], VL = labVis(L);
@@ -16544,7 +16602,7 @@ function drawLabSticker(p, sx = 70, sy = 54) {
 }
 function drawPopups() {
   const p = R.popups[0]; R.popupClose = null; if (!p) return;
-  const fn = { tipClick: drawTipClick, tipLaser: drawTipLaser, tipInvent: drawTipInvent, tipLab2: drawTipLab2, tipMutagen: drawTipMutagen, tiprush: drawTipBoost, tipberserk: drawTipBoost, goldGot: drawGoldGot, tipAlch: drawTipAlch, tooWeak: drawTooWeak, worldEnd: drawWorldEnd, tipMutLost: drawTipMutLost }[p.kind] || drawDiscoverPopup;
+  const fn = { tipClick: drawTipClick, tipLaser: drawTipLaser, tipInvent: drawTipInvent, tipLab2: drawTipLab2, tipMutagen: drawTipMutagen, tiprush: drawTipBoost, tipberserk: drawTipBoost, goldGot: drawGoldGot, tipAlch: drawTipAlch, tooWeak: drawTooWeak, worldEnd: drawWorldEnd, finale: () => {}, tipMutLost: drawTipMutLost }[p.kind] || drawDiscoverPopup;
   fn(p);
 }
 function popupClick(pt) {
@@ -16583,9 +16641,15 @@ function tutCheck(dt = 0) {
   // reload with a finished game). Closing it starts a new game.
   if (S.cities[0].conquered) {
     if (!paused() && !R.dialog && !R.drag) R.endT = (R.endT || 0) + dt;
-    if ((R.endT || 0) >= CONFIG.ending.delay && !queued('worldEnd')) R.popups.push({ kind: 'worldEnd', t: 0, hold: 1.2 });
+    if ((R.endT || 0) >= CONFIG.ending.delay && !queued('worldEnd') && !queued('finale')) {
+      // the finale (finale.js); without its pictures (offline, or still missing after CONFIG.ending.wait s) the plain ending screen
+      const f = typeof Finale === 'undefined' ? 'failed' : Finale.load();
+      if (f === 'ready') R.popups.push({ kind: 'finale', t: 0 });
+      else if (f === 'failed' || R.endT >= CONFIG.ending.delay + CONFIG.ending.wait) R.popups.push({ kind: 'worldEnd', t: 0, hold: 1.2 });
+    }
     return;
   }
+  if (cityG(S.cities[0]) >= CONFIG.ending.loadFrom && typeof Finale !== 'undefined') Finale.load();
   tooWeakCheck(queued); inventionCheck(dt);
   if (!S.tut.clickTip && S.cities.some(c => activeMon(c) && atBoss(c)) && !queued('tipClick')) R.popups.push({ kind: 'tipClick', t: 0 });   // first boss encounter
   if (!S.tut.lab2 && S.lab >= 2 && R.labFx.upT <= 0 && R.t - (R.labFx.doneT ?? -99) > 2.2) tutOnLabUp();   // round 6: after the lab bonus coins land
@@ -16630,6 +16694,7 @@ function tutMutantMerge(a, b) {
 }
 function closePopup() {
   const p0 = R.popups[0];
+  if (p0 && p0.kind === 'finale' && !Finale.over()) return;   // it closes with its own button, once that is there
   if (p0 && p0.hold && p0.t < p0.hold) return;   // it came up by itself in the middle of a fight: ignore a stray click
   if (p0 && p0.labSticker && p0.slap == null) { p0.slap = p0.t; Sfx.play('bang'); return; }   // round 5: BANG! the lab sticker
   if (p0 && p0.slap != null && p0.t - p0.slap < 0.45) return;                                  // let the slam land first
@@ -16646,7 +16711,9 @@ function closePopup() {
   }
   if (p.kind === 'tipInvent') S.tut.inventTip = 1;
   if (p.kind === 'tipMutLost') S.tut.mutLostTip = 1;
-  if (p.kind === 'worldEnd') {   // the game starts over; only the conquest count stays (conquests(), state.js)
+  if (p.kind === 'finale') Finale.stop();
+  if (p.kind === 'finale' && p.preview) { Sfx.play('eureka'); return; }   // watched through the direct link: the player's own game is untouched
+  if (p.kind === 'worldEnd' || p.kind === 'finale') {   // the game starts over; only the conquest count stays (conquests(), state.js)
     resetGame(); Sfx.play('eureka'); save(); setTimeout(() => hint('create', T('main.welcome'), null, 7), 600); return;
   }
   if (p.kind === 'tipLaser') { S.tut.laserIntro = 1; hint('laser', T('tut.laser.hint'), () => center(LASER), 6); }
@@ -17200,6 +17267,354 @@ function drawTipBoostP(p) {
 }
 
 </script>
+<script>/* src/finale.js */
+'use strict';
+// ============================================================
+//  FINALE — the ending of the game (owner, 2026-12): the last hero statue falls, Dr. Malevolo climbs it in triumph, his very
+//  first monster jumps into his arms, his evil grin melts, and the whole monster army cheers them in the sunset.
+//  It is the pop-up kind 'finale' (R.popups, so the game and Poki's gameplay events pause); tutCheck (tutorial.js) opens it
+//  after the last boss, its button starts the next game (closePopup). It fills the whole window.
+//  Pictures: assets/finale/ (ImageGen) → tools/pack_finale.py → art/finale.js, fetched near the end of the game (load()).
+//  The army is the game's own monster art. Light, smoke, hearts, fireworks and all movement are drawn here; the music is
+//  Music.finale (audio.js). Everything is a function of the pop-up's clock `t`, so it can be paused, skipped and replayed.
+//  Scene units = pixels of the sunset picture (1536 × 1024). The doctor stands at (CX, FEET).
+//  ?finale in the address starts it directly (CONFIG.ending.link; never in the build for Poki) without touching the save.
+// ============================================================
+const Finale = (() => {
+  // ---------- the timetable (seconds; the music in audio.js FIN follows the same one) ----------
+  const T_IN = 0.9;          // the smoke covers the game, then the scene
+  const T_FALL = 1.9, T_DOWN = 2.8;                                  // the statue tips over; it hits the ground
+  const T_CLIMB = 4.6, T_TOP = 6.7;                                  // he pulls himself up; he stands on top and laughs
+  const T_BLOB = 8.6, T_SOFT = 9.2, T_LEAP = 10.5, T_CATCH = 11.9;   // Blobbo hops up; the grin melts; the slow leap; the catch
+  const T_HOLD = 13.0, T_LOOK = 17.9, T_ROWS = 18.5, T_LIFT = 20.9;  // the cuddle; he looks up; the army lights up; the triumph
+  const T_FADE = 24.5, T_TITLE = 25.2, T_WORLD = 26.3, T_PLAQUE = 27.33, T_BTN = 28.3;
+  const BW = 1536, BH = 1024, CX = 768, FEET = 534, EDGE = 528;      // EDGE: the top of the fallen statue
+  const U = 0.2148, U_LIFT = 0.276;                                  // scene units per picture pixel: the doctor; his smaller-drawn lift picture
+  const sm = (a, b, t) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  const lin = (a, b, t) => clamp((t - a) / (b - a), 0, 1);
+
+  // ---------- pictures ----------
+  const PIC = {}; let state = 'none', pending = null;
+  const URL_ = (() => { const s = document.currentScript && document.currentScript.src; try { return s ? new URL('../art/finale.js', s).href : new URL('art/finale.js', location.href).href; } catch (e) { return 'art/finale.js'; } })();
+  function load() {
+    if (state === 'none') {
+      state = 'loading'; const el = document.createElement('script');
+      el.src = URL_; el.onerror = () => { state = 'failed'; }; document.head.appendChild(el);
+    }
+    return state;
+  }
+  function add(e) {
+    let left = Object.keys(e).length;
+    for (const k in e) { const im = new Image(), done = () => { if (--left === 0) state = Object.keys(e).every(q => PIC[q].ok) ? 'ready' : 'failed'; };
+      PIC[k] = Object.assign({ im, ok: false }, e[k]); PIC[k].src = null; im.onload = () => { PIC[k].ok = true; done(); }; im.onerror = done; im.src = e[k].src; }
+  }
+
+  // ---------- state ----------
+  let ran = 0, bg = null, army = null, armyK = 0, armyVW = 0, hits = [];
+  const cur = () => (R.popups[0] && R.popups[0].kind === 'finale' ? R.popups[0] : null);
+  const full = () => { const p = cur(); return !!p && (p.t >= T_IN || !!p.preview); };
+  const over = () => { const p = cur(); return !!p && p.t >= T_BTN + 0.4; };
+  const canSkip = p => p.preview || conquests() >= 2;                // the first time, nobody skips it by accident
+  function jump(p, t) { p.t = ran = t; Music.finale(t, true); }
+  function stop() { Music.finaleEnd(); army = null; bg = null; ran = 0; }
+  function preview() { load(); R.popups.unshift({ kind: 'finale', t: 0, preview: true }); }
+
+  // ---------- sounds: [time, name] played as the clock passes them ----------
+  const CUES = [[0.05, 'boom'], [0.5, 'boom'], [1.3, 'crack'], [T_FALL, 'crack'], [T_DOWN, 'bossDown'], [T_CLIMB, 'hit'], [T_CLIMB + 0.75, 'hit'], [T_TOP - 0.45, 'boing'], [T_TOP, 'bang'], [T_TOP + 0.25, 'laugh'], [T_TOP + 1.05, 'laugh'],
+    [T_BLOB, 'boing'], [T_SOFT + 0.35, 'boing'], [T_LEAP, 'leap'], [T_CATCH, 'catch'], [T_HOLD + 0.6, 'purr'], [T_HOLD + 1.9, 'purr'], [T_HOLD + 3.2, 'purr'],
+    [T_LIFT, 'bang'], [T_LIFT + 0.1, 'cheer'], [T_LIFT + 1.1, 'cheer'], [T_LIFT + 2.2, 'cheer'], [T_TITLE, 'bang'], [T_TITLE + 0.32, 'bang'], [T_TITLE + 0.64, 'bang'], [T_PLAQUE, 'bang'], [T_PLAQUE + 0.15, 'cheer']];
+  function sounds(p) {
+    const t = p.t; if (t < ran) ran = 0;
+    if (t - ran < 0.5) {
+      for (const [at, s] of CUES) if (at > ran && at <= t) Sfx.play(s);
+      for (let r = 0; r < rows(); r++) { const at = rowAt(r); if (at > ran && at <= t) { Sfx.play('cheer'); Sfx.tone(440 * Math.pow(2, [0, 4, 7, 12, 16, 19][r] / 12), 0.4, 'triangle', 0.16); } }
+      if (t < T_BTN + 6) for (const f of works(t)) if (f.at + UP > ran && f.at + UP <= t) Sfx.play('firework');
+    }
+    ran = t; Music.finale(t, false);
+  }
+
+  // ---------- the camera: [time, centre x, centre y, width and height that must be in the picture]; 0 = the whole scene ----------
+  const CAM = [[0, 0], [T_DOWN + 0.6, 0], [T_CLIMB + 0.4, CX, 415, 560, 480], [T_TOP - 0.35, CX, 360, 480, 440], [T_BLOB - 0.2, CX + 8, 372, 440, 400], [T_SOFT + 0.4, CX + 45, 374, 400, 384], [T_LEAP, CX + 50, 366, 390, 372],
+    [T_CATCH, CX + 14, 318, 290, 268], [T_HOLD + 0.4, CX + 6, 294, 205, 204], [T_LOOK - 1.4, CX + 4, 292, 178, 176], [T_LOOK - 0.9, CX + 4, 292, 178, 176], [T_ROWS + 1.3, 0]];
+  function camera(t, asp) {
+    const vh = asp >= BW / BH ? BW / asp : BH, wide = [CX, vh < BH ? clamp(516, vh / 2, BH - vh / 2) : BH / 2, vh];
+    const at = k => { const [, x, y, w, h] = k; return x ? [x, y, Math.min(vh, Math.max(h, w / asp))] : wide; };
+    let i = 0; while (i < CAM.length - 1 && CAM[i + 1][0] <= t) i++;
+    const a = at(CAM[i]), b = at(CAM[Math.min(CAM.length - 1, i + 1)]), k = i < CAM.length - 1 ? sm(CAM[i][0], CAM[i + 1][0], t) : 0;
+    const h = a[2] * Math.pow(b[2] / a[2], k), w = h * asp;           // the zoom moves evenly
+    // the centre follows the zoom, so the target stays put on the screen
+    const q = Math.abs(a[2] - b[2]) > 1 ? (a[2] - h) / (a[2] - b[2]) : k;
+    let x = lerp(a[0], b[0], q), y = lerp(a[1], b[1], q);
+    let shake = 0; for (const [s, d, f] of [[0, 1.2, 5], [T_DOWN, 0.7, 16], [T_TOP, 0.3, 5], [T_CATCH, 0.3, 3], [T_LIFT, 0.35, 7], [T_PLAQUE, 0.3, 7]]) if (t >= s && t < s + d) shake += f * (1 - (t - s) / d);
+    x += Math.sin(t * 71) * shake * h / 1000; y += Math.cos(t * 83) * shake * h / 1000;
+    return { x: clamp(x, w / 2, BW - w / 2), y: clamp(y, h / 2, BH - h / 2), w, h, vw: vh * asp, vh };
+  }
+
+  // ---------- pre-drawn: the evening light on the backdrop, and the army ----------
+  function backdrop() {   // { day, night }
+    if (bg) return bg;
+    const cvs = () => { const c = document.createElement('canvas'); c.width = BW; c.height = BH; return [c, c.getContext('2d')]; }, all = (g, f) => { g.fillStyle = f; g.fillRect(0, 0, BW, BH); };
+    const [glow, w] = cvs(), a = w.createRadialGradient(CX, 430, 40, CX, 430, 420); a.addColorStop(0, 'rgba(255,236,150,0.35)'); a.addColorStop(1, 'rgba(255,200,90,0)'); all(w, a);
+    const m = w.createLinearGradient(0, 400, 0, EDGE); m.addColorStop(0, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)'); w.globalCompositeOperation = 'destination-in'; all(w, m);
+    const [day, g] = cvs(); g.drawImage(PIC.sunset.im, 0, 0, BW, BH); g.globalCompositeOperation = 'lighter'; g.drawImage(glow, 0, 0);
+    const b = g.createRadialGradient(CX, 480, 60, CX, 480, 760); b.addColorStop(0, 'rgba(255,200,110,0.22)'); b.addColorStop(1, 'rgba(90,20,120,0.35)'); g.globalCompositeOperation = 'soft-light'; all(g, b);
+    const [night, h] = cvs(); h.drawImage(day, 0, 0); h.globalCompositeOperation = 'multiply'; const c = h.createRadialGradient(CX, 470, 60, CX, 470, 700); c.addColorStop(0, '#b45a86'); c.addColorStop(0.45, '#6a3a9a'); c.addColorStop(1, '#34207a'); all(h, c);
+    return (bg = { day, night });
+  }
+  const portrait = () => armyVW < 900;
+  const rows = () => (portrait() ? 6 : 4);
+  const rowAt = r => T_ROWS + r * (portrait() ? 0.36 : 0.52);
+  // Lv 2–38, the big ones at the back; the left half looks right, the right half left: at the two in the middle
+  function lineUp(vw) {
+    armyVW = vw; const L = [], half = vw / 2, seq = (a, b) => Array.from({ length: a - b + 1 }, (_, i) => a - i);
+    const row = (r, lvs, y, h, w, x0, x1) => { for (const sg of [-1, 1]) { const A = lvs.filter((_, i) => i % 2 === (sg < 0 ? 0 : 1));
+      A.forEach((lv, i) => L.push({ r, lv, x: CX + sg * (x0 + (x1 - x0) * (A.length > 1 ? i / (A.length - 1) : 0.5)), y: y + (i % 2 ? 6 : 0), h, w })); } };
+    if (portrait()) { const m = Math.min(235, half - 50);
+      row(0, seq(38, 33), 742, 118, 112, 62, m); row(1, seq(32, 27), 792, 108, 102, 48, m); row(2, seq(26, 21), 842, 104, 98, 60, m); row(3, seq(20, 15), 892, 100, 94, 48, m); row(4, seq(14, 9), 942, 94, 90, 60, m); row(5, seq(8, 2), 994, 84, 84, 40, m);
+    } else { const m = Math.min(1, (half - 62) / 700);
+      row(0, seq(38, 29), 734, 205, 175, 300 * m, 690 * m); row(1, seq(28, 20), 796, 182, 150, 265 * m, 700 * m); row(2, seq(19, 11), 864, 165, 140, 235 * m, 690 * m); row(3, seq(10, 2), 932, 140, 125, 200 * m, 690 * m); }
+    return L;
+  }
+  // one monster as a picture: its art with a gold rim of sunlight and a touch of violet shade; `dark`: the same as a silhouette
+  function bake(m, k) {
+    const n = MonsterArt.NAT[m.lv - 1], s = Math.min(m.h / n[1], m.w / n[0]), w = n[0] * s * 1.5 + 40, h = n[1] * s * 1.35 + 40, flip = m.x > CX ? -1 : 1;
+    const cvs = () => { const c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); return c; };
+    const body = cvs(), g = body.getContext('2d'), keep = ctx;
+    g.setTransform(k * flip, 0, 0, k, w / 2 * k, (h - 20) * k); ctx = g; try { drawMonster(m.lv, 0, 0, s, 1 + m.lv * 0.37, {}); } finally { ctx = keep; }
+    const tint = (fill) => { const c = cvs(), q = c.getContext('2d'); q.drawImage(body, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = fill; q.fillRect(0, 0, c.width, c.height); return c; };
+    const rim = tint('#ffd75e'); m.dark = tint('#4a1a66');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; const l = g.createLinearGradient(0, 0, 0, body.height);
+    l.addColorStop(0, 'rgba(255,150,60,0.1)'); l.addColorStop(1, 'rgba(70,20,110,0.2)'); g.fillStyle = l; g.fillRect(0, 0, body.width, body.height);
+    const c = cvs(), q = c.getContext('2d'); q.drawImage(rim, 2.5 * flip * k, -2.5 * k); q.drawImage(body, 0, 0);
+    m.lit = c; m.bw = w; m.bh = h; m.sw = n[0] * s * 0.42; m.art = ArtV2.has(m.lv);
+  }
+  function prepare(t, cam, px) {
+    const k = clamp(px / cam.vh, 0.4, 2);
+    if (!army || Math.abs(armyVW - cam.vw) > 4 || Math.abs(k / armyK - 1) > 0.25) { army = lineUp(cam.vw); armyK = k; }
+    ArtV2.loadAll();
+    // a few a frame while the camera is close; a monster whose picture hasn't arrived yet waits until the army is needed
+    let n = 0; for (const m of army) { if (n >= 2 && t < T_LOOK - 1) break; if (m.lit && (m.art || !ArtV2.has(m.lv))) continue; if (!m.lit && !ArtV2.has(m.lv) && t < T_LOOK - 1.2) continue; if (n >= 6) break; bake(m, armyK); n++; }
+  }
+
+  // ---------- drawing helpers (scene units) ----------
+  // a picture whose original-canvas point (ox, oy) sits at (x, y)
+  function pic(name, x, y, u, o = {}) {
+    const p = PIC[name]; ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); ctx.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1); if (o.a != null) ctx.globalAlpha *= o.a; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(p.im, (p.cx - (o.ox ?? p.ow / 2)) * u, (p.cy - (o.oy ?? 1507)) * u, p.cw * u, p.ch * u); ctx.restore();
+  }
+  const shadow = (x, y, r, a = 0.35) => { ctx.fillStyle = `rgba(60,20,30,${a})`; ctx.beginPath(); ctx.ellipse(x, y, Math.max(1, r), Math.max(1, r * 0.09), 0, 0, 7); ctx.fill(); };
+  const layers = (P, lw, per = 1) => { for (let i = 0; i < 3; i++) { const L = P.filter((_, k) => Math.floor(k / per) % 3 === i).filter(p => p[2] > 1); if (L.length) cloud(L, undefined, lw); } };
+  // comic smoke: [x, y, r] puffs drawn as one cloud (outline, shade, light)
+  function cloud(P, cols = ['#5a2a6a', '#c98fb6', '#f6cfd2'], lw = 4) {
+    const all = (dx, dy, dr, c) => { ctx.fillStyle = c; ctx.beginPath(); for (const [x, y, r] of P) if (r + dr > 1) { ctx.moveTo(x + r * dx + r + dr, y + r * dy); ctx.arc(x + r * dx, y + r * dy, r + dr, 0, 7); } ctx.fill(); };
+    all(0, 0, lw, cols[0]); all(0, 0, 0, cols[1]); ctx.fillStyle = cols[2]; ctx.beginPath(); for (const [x, y, r] of P) if (r > 3) { ctx.moveTo(x - r * 0.12 + r * 0.8, y - r * 0.16); ctx.arc(x - r * 0.12, y - r * 0.16, r * 0.8, 0, 7); } ctx.fill();
+  }
+  function heart(x, y, s, rot, col) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.beginPath(); ctx.moveTo(0, 0.9); ctx.bezierCurveTo(-1.5, -0.1, -0.95, -1.15, 0, -0.42); ctx.bezierCurveTo(0.95, -1.15, 1.5, -0.1, 0, 0.9); ctx.closePath();
+    ctx.lineJoin = 'round'; ctx.lineWidth = 0.36; ctx.strokeStyle = OL; ctx.stroke(); ctx.fillStyle = col; ctx.fill(); ctx.beginPath(); ctx.ellipse(-0.42, -0.36, 0.2, 0.13, -0.6, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill(); ctx.restore();
+  }
+  function spark(x, y, r, col, rot) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); ctx.fillStyle = col; ctx.fill(); }
+  const PUFFS = (() => { const q = seeded(77), a = []; for (let i = 0; i < 46; i++) a.push({ x: (q() - 0.5) * 2, y: q(), r: 0.6 + q() * 0.7, d: q(), v: q() }); return a; })();
+
+  // ---------- fireworks: a fixed programme; later on now and then ----------
+  const UP = 0.42;
+  function works(t) {
+    const L = [], sp = armyVW ? Math.min(armyVW / 2 - 40, 620) : 600;
+    for (let i = 0; i < 400; i++) {
+      const at = i < 14 ? T_LIFT + 0.05 + i * 0.27 : T_FADE + 0.4 + (i - 14) * 0.95; if (at > t) break; if (t - at > 2) continue;
+      const q = seeded(911 + i * 37); q(); const sg = i % 2 ? 1 : -1;
+      L.push({ at, x: CX + sg * (110 + q() * (sp - 110)), y: 130 + q() * 200, r: 60 + q() * 55, col: ['#ff4f7b', '#7bffe8', '#ffe66d', '#b98bff', '#8dff6a', '#ff9a3c'][Math.floor(q() * 6)], a0: q() * 6 });
+    }
+    return L;
+  }
+  function drawWorks(t) {
+    ctx.lineCap = 'round';
+    for (const f of works(t)) {
+      const u = t - f.at;
+      if (u < UP) { const k = 1 - Math.pow(1 - u / UP, 2), y = lerp(560, f.y, k); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,240,190,0.85)'; ctx.beginPath(); ctx.moveTo(f.x, y + 46 * (1 - k) + 8); ctx.lineTo(f.x, y); ctx.stroke(); circ(f.x, y, 5, '#fff7d0', 2); continue; }
+      const v = (u - UP) / 1.4; if (v >= 1) continue;
+      const e = 1 - Math.pow(1 - v, 3), z = 1 - v;
+      if (v < 0.16) { burst(f.x, f.y, f.r * (0.4 + v * 2.6), 11, f.col, f.a0, 0.6, 0); burst(f.x, f.y, f.r * (0.24 + v * 1.6), 11, '#fffbe6', f.a0, 0.6, 0); }
+      for (let ring = 0; ring < 2; ring++) { const n = ring ? 7 : 12, rr_ = f.r * (ring ? 0.55 : 1) * e; for (let i = 0; i < n; i++) {
+        const a = f.a0 + i * Math.PI * 2 / n + ring * 0.3, x = f.x + Math.cos(a) * rr_, y = f.y + Math.sin(a) * rr_ + v * v * 34;
+        ctx.lineWidth = 5 * z + 1; ctx.strokeStyle = ring ? '#fff7d0' : f.col; ctx.globalAlpha = Math.min(1, z * 1.6); ctx.beginPath(); ctx.moveTo(lerp(f.x, x, 0.62), lerp(f.y, y, 0.62)); ctx.lineTo(x, y); ctx.stroke();
+        if (!ring) spark(x, y, 11 * z + 1, f.col, a + t * 3); } }
+      ctx.globalAlpha = 1;
+    }
+  }
+  function confetti(t, cam) {
+    const q = seeded(5), n = armyVW < 900 ? 34 : 60, u0 = t - T_LIFT; if (u0 < 0) return;
+    for (let i = 0; i < n; i++) {
+      const x0 = q(), sp = 120 + q() * 110, d = q() * 5, c = q(), z = 5 + q() * 6, u = u0 - d; if (u < 0) continue;
+      const y = cam.y - cam.h / 2 - 20 + (u * sp) % (cam.h + 40), x = cam.x + (x0 - 0.5) * cam.w + Math.sin(u * 2 + i) * 22;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(u * 3 + i); ctx.scale(1, Math.cos(u * 7 + i)); ctx.fillStyle = ['#ff4f7b', '#7bffe8', '#ffe66d', '#b98bff', '#8dff6a'][Math.floor(c * 5)]; ctx.fillRect(-z / 2, -z / 3, z, z * 0.66); ctx.restore();
+    }
+  }
+
+  // ---------- the scene ----------
+  function drawStatue(t) {
+    if (t > T_DOWN + 0.1) return;
+    const k = lin(T_FALL, T_DOWN, t), fall = k * k * k, wob = t > 1.3 && t < T_FALL ? Math.sin(t * 45) * 0.008 * sm(1.3, T_FALL, t) : 0, u = 0.36;
+    // it stands on the spot where it will lie, pivots on its foot plate and drops into the smoke
+    ctx.save(); ctx.beginPath(); ctx.rect(0, -400, BW, 400 + 690); ctx.clip();
+    pic('statue', CX + 60 + fall * 40, 690 + fall * 150, u, { rot: wob + fall * 1.45, ox: 512 + 170, oy: 1522 }); ctx.restore();
+  }
+  function battleSmoke(t) {   // thick around the statue until it has fallen, then it blows apart to the sides
+    if (t > T_CLIMB + 0.6) return;
+    const P = [];
+    PUFFS.forEach((p, i) => {
+      const blow = sm(T_DOWN, T_DOWN + 0.35, t) * (1 - sm(T_DOWN + 0.35, T_CLIMB + 0.5, t) * 0.9), away = Math.max(0, t - T_DOWN), gone = 1 - sm(T_DOWN + 0.5 + p.d * 0.5, T_DOWN + 1.2 + p.d * 0.7, t);
+      const x = CX + p.x * 520 + Math.sin(t * 0.8 + i) * 10 + Math.sign(p.x) * away * (90 + p.v * 160), y = 700 - p.y * 165 * (1 - Math.abs(p.x) * 0.45) - Math.sin(t * 1.1 + i * 2) * 6 - blow * 46 * p.v - away * 20;
+      P.push([x, y, 66 * p.r * (1 + blow * 0.35) * gone]);
+    });
+    layers(P, 3.5);
+  }
+  function doctor(t) {
+    const br = 1 + Math.sin(t * 2.6) * 0.007;
+    if (t < T_CLIMB) return;
+    if (t < T_TOP) {   // over the edge in two heaves and a jump: first the crown, then the eyes, then all of him
+      const y = t < T_CLIMB + 0.75 ? lerp(345, 268, easeOutBack(lin(T_CLIMB, T_CLIMB + 0.4, t))) : t < T_TOP - 0.45 ? lerp(268, 205, easeOutBack(lin(T_CLIMB + 0.75, T_CLIMB + 1.15, t))) : 0;
+      if (y) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, BW, EDGE); ctx.clip(); pic('proud', CX, FEET + y, U, { rot: Math.sin(t * 9) * 0.012 }); ctx.restore(); return; }
+      const j = lin(T_TOP - 0.45, T_TOP, t), h = lerp(205, 0, j) - Math.sin(j * Math.PI) * 120;
+      ctx.save(); if (j < 0.5) { ctx.beginPath(); ctx.rect(0, -200, BW, EDGE + 200); ctx.clip(); } pic('proud', CX, FEET + h, U, { sy: 1.03 }); ctx.restore(); return;
+    }
+    shadow(CX - 4, FEET - 1, 92);
+    const sq = (t0, d = 0.28, a = 0.1) => { const k = lin(t0, t0 + d, t); return k < 1 ? { sy: 1 - Math.sin(k * Math.PI) * a, sx: 1 + Math.sin(k * Math.PI) * a * 0.7 } : { sy: br, sx: 2 - br }; };
+    if (t < T_SOFT) { const l = t > T_TOP + 0.2 && t < T_BLOB; pic('proud', CX, FEET - (l ? Math.abs(Math.sin(t * 17)) * 4 : 0), U, Object.assign(sq(T_TOP), { rot: l ? Math.sin(t * 17) * 0.012 : 0 })); return; }
+    if (t < T_CATCH) { pic('soften', CX, FEET, U, Object.assign(sq(T_SOFT, 0.3, 0.06), { rot: 0.02 * sm(T_LEAP, T_CATCH, t) })); return; }
+    if (t < T_HOLD) { const k = t - T_CATCH; pic('catch', CX - 12 * Math.sin(Math.min(1, k / 0.5) * Math.PI), FEET, U, Object.assign(sq(T_CATCH, 0.35, 0.09), { rot: -0.05 * Math.exp(-k * 5) * Math.cos(k * 14) })); return; }
+    const sway = Math.sin((t - T_HOLD) * 1.9) * 0.014;
+    if (t < T_LOOK) {   // the cuddle: the two pictures melt into each other, back and forth
+      const pet = sm(T_HOLD + 0.9, T_HOLD + 1.2, t) - sm(T_HOLD + 2.1, T_HOLD + 2.4, t) + sm(T_HOLD + 3.1, T_HOLD + 3.4, t), o = Object.assign(sq(T_HOLD, 0.3, 0.04), { rot: sway });
+      if (pet < 1) pic('hold', CX, FEET, U, o); if (pet > 0) pic('pet', CX, FEET, U, Object.assign({}, o, { a: pet })); return;
+    }
+    if (t < T_LIFT) { const c = sm(T_LIFT - 0.4, T_LIFT, t); pic('look', CX, FEET, U, Object.assign(sq(T_LOOK, 0.3, 0.05), c ? { sy: 1 - c * 0.08, sx: 1 + c * 0.05 } : {})); return; }
+    const k = t - T_LIFT, hop = k < 0.45 ? Math.sin(k / 0.45 * Math.PI) * 34 : beat(t) * 9;
+    pic('lift', CX, FEET - hop, U_LIFT, Object.assign({ ox: 511, oy: 1516 }, k < 0.2 ? { sy: 1.05, sx: 0.97 } : k < 0.7 ? sq(T_LIFT + 0.42, 0.25, 0.06) : { sy: br, sx: 2 - br }));
+  }
+  const beat = t => Math.abs(Math.sin((t - T_LIFT) * Math.PI / (60 / 112)));   // up once per beat of the march
+  function blobbo(t) {
+    if (t < T_BLOB || t >= T_CATCH) return;
+    const X0 = CX + 150, base = (x, y, o) => { const p = ArtV2.has(1); ctx.save(); ctx.translate(x, y); ctx.scale(-(o.sx || 1), o.sy || 1); const n = MonsterArt.NAT[0], s = 74 / n[1]; drawMonster(1, 0, 0, s, 0.4, { cached: p }); ctx.restore(); };
+    if (t < T_BLOB + 0.5) { const k = lin(T_BLOB, T_BLOB + 0.5, t), y = lerp(120, 0, k) - Math.sin(k * Math.PI) * 95; ctx.save(); if (k < 0.5) { ctx.beginPath(); ctx.rect(0, 0, BW, EDGE); ctx.clip(); } base(X0 + 24 * (1 - k), FEET + y, { sy: 1.1, sx: 0.94 }); ctx.restore(); return; }
+    if (t < T_LEAP) {   // two small hops for joy, then he crouches
+      const a = t - T_SOFT - 0.35, h = a > 0 && a < 0.56 ? Math.abs(Math.sin(a / 0.28 * Math.PI)) * 24 : 0, c = sm(T_LEAP - 0.4, T_LEAP - 0.05, t), land = Math.max(0, 1 - (t - T_BLOB - 0.5) / 0.25) * 0.18;
+      shadow(X0, FEET - 1, 32 - h * 0.3, 0.3); base(X0, FEET - h, { sy: 1 - c * 0.3 - (h ? 0 : land), sx: 1 + c * 0.22 + (h ? 0 : land) }); return;
+    }
+    const k = lin(T_LEAP, T_CATCH, t), e = 0.5 - Math.cos(k * Math.PI) / 2 * 0.55 - (1 - k) * 0.5 + 0.275 + (k - 0.5) * 0.45;   // slowest in the middle
+    const q = clamp(e, 0, 1), P = quadPt([X0, FEET - 40], [CX + 172, 262], [CX + 74, 352], q);
+    for (let i = 1; i < 9; i++) { const w = q - i * 0.07; if (w < 0) break; const s = quadPt([X0, FEET - 40], [CX + 172, 262], [CX + 74, 352], w); spark(s[0] + 16 + Math.sin(i * 9 + t * 4) * 9, s[1] + 14 + Math.cos(i * 7) * 9, 8 - i * 0.6, i % 2 ? '#fffbe6' : '#ff9a3c', t * 3 + i); }
+    pic('leap', P[0], P[1], 0.078, { ox: 540, oy: 600, rot: lerp(0.32, -0.42, q), sx: 1 + Math.sin(k * Math.PI) * 0.06 });
+  }
+  function hearts(t) {
+    if (t > T_CATCH && t < T_CATCH + 1) { const k = t - T_CATCH; for (let i = 0; i < 9; i++) { const a = i * 0.7 - 0.2, r = 34 + 70 * (1 - Math.pow(1 - k, 3)); heart(CX + 40 + Math.cos(a) * r, 335 + Math.sin(a) * r, 8 * Math.sin(Math.min(1, k * 1.05) * Math.PI), a * 0.2, i % 2 ? '#ff4f7b' : '#ff9ac0'); } }
+    for (let i = 0; i < 26; i++) {
+      const at = T_HOLD + i * 0.21, u = (t - at) / 2.1; if (u < 0 || u >= 1) continue; const q = seeded(40 + i * 13); q(); const sd = i % 2 ? 1 : -1;
+      heart(CX + 12 + sd * (34 + q() * 44) + Math.sin(u * 6 + i) * 5, 345 - u * 125, (3.6 + q() * 3.4) * Math.min(1, u * 6) * Math.min(1, (1 - u) * 4), Math.sin(u * 5 + i) * 0.25, ['#ff4f7b', '#ff9ac0', '#ff6f91'][i % 3]);
+    }
+  }
+  function drawArmy(t) {
+    if (!army || t < T_LOOK - 1) return;
+    army.forEach((m, i) => {
+      if (!m.lit) return;
+      const at = rowAt(m.r) + (Math.abs(m.x - CX) / 700) * 0.18, l = t - at;
+      let hop = l > 0 && l < 0.4 ? Math.sin(l / 0.4 * Math.PI) * 30 : 0;
+      if (t >= T_LIFT) hop = i % 2 ? beat(t) * 17 : Math.abs(Math.cos((t - T_LIFT) * Math.PI / (60 / 112))) * 13;
+      else if (l >= 0.4) hop = Math.abs(Math.sin(t * 5 + i * 1.7)) * 6;
+      ctx.fillStyle = 'rgba(50,15,80,0.38)'; ctx.beginPath(); ctx.ellipse(m.x, m.y, m.sw * (1 - hop / 120), 7, 0, 0, 7); ctx.fill();
+      const y = m.y - m.bh + 20 - hop;
+      if (l < 0.18) ctx.drawImage(m.dark, m.x - m.bw / 2, y, m.bw, m.bh);
+      if (l > 0) { ctx.globalAlpha = Math.min(1, l / 0.18); ctx.drawImage(m.lit, m.x - m.bw / 2, y, m.bw, m.bh); ctx.globalAlpha = 1; }
+    });
+  }
+  function rays(t, cam, on) {   // the sun breathes: slowly turning beams, only in the sky
+    const a = on * (0.12 + 0.05 * Math.sin(t * 0.9) + 0.12 * sm(T_LIFT - 0.3, T_LIFT + 0.3, t)), g = ctx.createLinearGradient(0, 380, 0, EDGE); g.addColorStop(0, `rgba(255,240,170,${a})`); g.addColorStop(1, 'rgba(255,240,170,0)'); ctx.save(); ctx.beginPath(); ctx.rect(cam.x - cam.w / 2 - 2, cam.y - cam.h / 2 - 2, cam.w + 4, Math.max(0, EDGE - cam.y + cam.h / 2 + 2)); ctx.clip();
+    ctx.fillStyle = g; ctx.beginPath(); for (let i = 0; i < 12; i++) { const an = i * Math.PI / 6 + t * 0.05; ctx.moveTo(CX, 500); ctx.lineTo(CX + Math.cos(an) * 1300, 500 + Math.sin(an) * 1300); ctx.lineTo(CX + Math.cos(an + 0.16) * 1300, 500 + Math.sin(an + 0.16) * 1300); ctx.closePath(); } ctx.fill(); ctx.restore();
+  }
+  function speedLines(t, cam) {   // comic lines from the edges while he flies, and a flash of them at the catch
+    const a = sm(T_LEAP, T_LEAP + 0.25, t) * (1 - sm(T_CATCH - 0.15, T_CATCH + 0.05, t)) + (t >= T_CATCH && t < T_CATCH + 0.35 ? 1 - (t - T_CATCH) / 0.35 : 0); if (a <= 0.01) return;
+    const q = seeded(100 + Math.floor(t * 12)), R0 = Math.hypot(cam.w, cam.h) / 2; ctx.fillStyle = `rgba(255,250,225,${0.75 * a})`; ctx.beginPath();
+    for (let i = 0; i < 34; i++) { const an = (i + q() * 0.8) * Math.PI / 17, r = R0 * (0.72 + q() * 0.2), w = 0.012 + q() * 0.022, y0 = cam.y, x0 = cam.x; ctx.moveTo(x0 + Math.cos(an) * r, y0 + Math.sin(an) * r); ctx.lineTo(x0 + Math.cos(an - w) * R0 * 1.3, y0 + Math.sin(an - w) * R0 * 1.3); ctx.lineTo(x0 + Math.cos(an + w) * R0 * 1.3, y0 + Math.sin(an + w) * R0 * 1.3); ctx.closePath(); } ctx.fill();
+  }
+
+  // ---------- one frame ----------
+  function frameBox() { const a = Math.min(cv.width / cv.height, 1.85), h = cv.height, w = h * a; return { x: (cv.width - w) / 2, w, h, a }; }
+  function render() {
+    const p = cur(), B = frameBox(); hits = []; R.hits = []; R.laserHits = [];
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1d0a36'; ctx.fillRect(0, 0, cv.width, cv.height);
+    if (p.preview && state !== 'ready') { p.t = 0; if (state === 'failed') { stop(); R.popups.shift(); return; } waiting(); return; }
+    if (p.preview && p.t < T_IN) p.t = T_IN;
+    const t = p.t, cam = camera(t, B.a), k = B.h / cam.h;
+    sounds(p); prepare(t, cam, B.h);
+    ctx.save(); ctx.beginPath(); ctx.rect(B.x, 0, B.w, B.h); ctx.clip(); ctx.imageSmoothingQuality = 'low';   // the backdrop and the army are drawn at about their own size; the smooth, slow way is only for the characters (pic)
+    ctx.setTransform(k, 0, 0, k, B.x + B.w / 2 - cam.x * k, B.h / 2 - cam.y * k);
+    const dark = sm(T_FADE, T_TITLE + 0.5, t);
+    if (dark < 1) { ctx.drawImage(backdrop().day, 0, 0); rays(t, cam, 1 - dark); }
+    if (dark > 0) { ctx.globalAlpha = dark; ctx.drawImage(backdrop().night, 0, 0); ctx.globalAlpha = 1; }   // night falls
+    if (t >= T_LIFT) drawWorks(t);
+    drawStatue(t); battleSmoke(t); drawArmy(t); if (t >= T_FADE) dusk(t, cam);
+    doctor(t); blobbo(t); landing(t); hearts(t); speedLines(t, cam); confetti(t, cam);
+    if (t < 1.8) curtain(1 - lin(T_IN + 0.05, 1.75, t), B);
+    if (t >= T_LIFT && t < T_LIFT + 0.25) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(255,250,220,${0.7 * (1 - (t - T_LIFT) / 0.25)})`; ctx.fillRect(0, 0, cv.width, cv.height); }
+    ctx.restore();
+    ui(p, t);
+  }
+  function landing(t) {   // dust where he lands on the statue
+    const k = (t - T_TOP) / 0.55; if (k < 0 || k >= 1) return; const P = [];
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) P.push([CX + s * (60 + k * (50 + i * 24)), FEET - 6 - i * 5 * k, (15 - i * 2) * (1 - k)]); cloud(P, undefined, 2.5);
+  }
+  // the plaza goes dark under the title; a warm light stays on the two on the statue
+  function dusk(t, cam) {
+    const a = sm(T_FADE, T_TITLE + 0.4, t), y0 = cam.y - cam.h / 2 - 5, g = ctx.createLinearGradient(0, 560, 0, 700); g.addColorStop(0, 'rgba(24,6,50,0)'); g.addColorStop(1, `rgba(24,6,50,${0.6 * a})`);
+    ctx.fillStyle = g; ctx.fillRect(cam.x - cam.w / 2 - 5, y0, cam.w + 10, cam.h + 10);
+    const l = ctx.createRadialGradient(CX, 340, 20, CX, 340, 300); l.addColorStop(0, `rgba(255,206,120,${0.5 * a})`); l.addColorStop(1, 'rgba(255,120,160,0)'); ctx.fillStyle = l; ctx.fillRect(CX - 300, 40, 600, EDGE - 40);
+  }
+  // the smoke that swallows the game and opens on the scene (k: 1 = everything covered)
+  function curtain(k, B) {
+    if (k <= 0) return; ctx.setTransform(1, 0, 0, 1, 0, 0); const P = [], z = Math.max(B.w, B.h);
+    PUFFS.forEach((p, i) => { const x = B.x + B.w * (0.5 + p.x * 0.56), y = B.h * (((i * 7) % 46) / 45 * 1.15 - 0.07); const q = z * 0.2 * p.r * Math.max(0, Math.min(1, k * 1.5 - p.d * 0.5)), y1 = y + (1 - k) * z * 0.06; P.push([x, y1, q], [x - q * 0.95, y1 + q * 0.3, q * 0.66], [x + q * 0.9, y1 + q * 0.22, q * 0.74]); });
+    if (k > 0.97) { ctx.fillStyle = '#f6cfd2'; ctx.fillRect(B.x, 0, B.w, B.h); } layers(P, z * 0.003, 3);
+  }
+  function overlay() {   // over the last frame of the game, before the scene takes over
+    const p = cur(); if (!p || p.preview || p.t >= T_IN || R.rotate) return;
+    const B = { x: 0, w: cv.width, h: cv.height }; sounds(p); if (state === 'ready') backdrop(); ctx.save(); curtain(sm(0, T_IN - 0.05, p.t), B); ctx.restore();
+  }
+
+  // ---------- title, plaque, buttons (the game's logical screen) ----------
+  function ui(p, t) {
+    const { s, ox, oy, dpr } = view, P = LAY.portrait, X = W / 2; ctx.save(); ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+    const slam = (at, d = 0.22) => { const k = lin(at, at + d, t); return k <= 0 ? 0 : 1 + 1.6 * Math.pow(1 - k, 2); }, F = FONT_SETS.latin.FONT;
+    const put = (x, y, z, rot, f) => { if (!z) return; ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(z, z); ctx.globalAlpha = Math.min(1, 2.4 - z); f(); ctx.restore(); };
+    const words = GAME_NAME.toUpperCase().split(' '), y0 = Math.min(H * 0.665, H - 362);
+    if (P) { const y = y0; [[-128, 0, 0, -0.03], [128, 0, 1, 0.02], [0, 84, 2, -0.02]].forEach(([dx, dy, i, r]) => put(X + dx, y + dy, slam(T_TITLE + i * 0.32), r, () => ctextFit(words[i], 0, 0, 86, i < 2 ? 250 : 300, '#9dff4a', OL, 15, 'center', F)));
+    } else [[-360, 0], [0, 1], [335, 2]].forEach(([dx, i]) => put(X + dx, 612, slam(T_TITLE + i * 0.32), [-0.03, 0.015, -0.02][i], () => ctextFit(words[i], 0, 0, 122, 345, '#9dff4a', OL, 20, 'center', F)));
+    put(X, P ? y0 + 162 : 704, slam(T_WORLD), 0, () => ctextFit(T('tut.end.body'), 0, 0, P ? 46 : 56, P ? 560 : 900, '#ffe66d', OL, 10));
+    const n = Math.max(1, conquests()); put(X, P ? y0 + 228 : 772, slam(T_PLAQUE, 0.18), -0.02, () => brassPlaque(n, 0, 0, P ? 300 : 330, P ? 54 : 58, 28));
+    if (t >= T_BTN) {
+      const k = easeOutBack(lin(T_BTN, T_BTN + 0.35, t)), w = P ? 340 : 320, h = P ? 76 : 64, y = P ? y0 + 306 : 846, z = k * (1 + Math.sin(t * 4) * 0.015);
+      ctx.save(); ctx.translate(X, y); ctx.scale(z, z); rr(-w / 2, -h / 2 + 5, w, h, 18); ctx.fillStyle = OL; ctx.fill(); rr(-w / 2, -h / 2, w, h, 18); fs('#2fae5a', 5); ctextFit(T('tut.end.again'), 0, 2, 38, w - 28, '#fff', OL, 6); ctx.restore();
+      if (over()) hits.push({ r: { x: X - w / 2, y: y - h / 2, w, h }, fn: () => closePopup() });
+      if (p.preview) round(X + w / 2 + 60, y, 32, () => { ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, 14, -0.9, 4.1); ctx.stroke(); ctx.beginPath(); ctx.moveTo(4, -20); ctx.lineTo(20, -13); ctx.lineTo(6, -2); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); }, () => jump(p, T_IN));
+    } else if (canSkip(p) && t > 1.5 && t < T_FADE) round(W - 58, P ? 62 : 58, P ? 36 : 30, () => { ctx.fillStyle = '#fff'; for (const d of [-13, 1]) { ctx.beginPath(); ctx.moveTo(d, -12); ctx.lineTo(d + 14, 0); ctx.lineTo(d, 12); ctx.closePath(); ctx.fill(); } }, () => jump(p, T_FADE));
+    if (p.preview && !p.tapped) { const k = 1 + Math.sin(R.t * 5) * 0.06; round(58, P ? 62 : 58, (P ? 36 : 30) * k, () => { speaker(); }, () => {}); }   // browsers keep a page silent until the first tap
+    ctx.restore();
+  }
+  function speaker() { ctx.fillStyle = '#ffe66d'; ctx.beginPath(); ctx.moveTo(-15, -6); ctx.lineTo(-8, -6); ctx.lineTo(2, -14); ctx.lineTo(2, 14); ctx.lineTo(-8, 6); ctx.lineTo(-15, 6); ctx.closePath(); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#ffe66d'; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(8, -7); ctx.lineTo(18, 7); ctx.moveTo(18, -7); ctx.lineTo(8, 7); ctx.stroke(); }
+  function round(x, y, r, icon, fn) { ctx.save(); ctx.translate(x, y); circ(0, 0, r, 'rgba(42,26,72,0.82)', 4); icon(); ctx.restore(); hits.push({ r: { x: x - r, y: y - r, w: 2 * r, h: 2 * r }, fn }); }
+  function waiting() {   // the direct link, while the pictures are on their way
+    const { s, ox, oy, dpr } = view; ctx.save(); ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy); ctextFit(GAME_NAME.toUpperCase(), W / 2, H / 2 - 40, 76, W * 0.86, '#9dff4a', OL, 12, 'center', FONT_SETS.latin.FONT);
+    for (let i = 0; i < 3; i++) circ(W / 2 + (i - 1) * 46, H / 2 + 40 - Math.abs(Math.sin(R.t * 4 - i * 0.6)) * 18, 12, '#ffe66d', 4); ctx.restore();
+  }
+  function click(q) {
+    const p = cur(); if (!p) return;
+    const h = hits.find(h => inR(q, minTap(h.r)));
+    if (p.preview && !p.tapped) { p.tapped = true; if (!over() && state === 'ready') { jump(p, T_IN); return; } Music.finale(p.t, true); if (!h) return; }   // the first tap turns the sound on: from the top, so nothing is missed
+    if (h) { Sfx.play('click'); h.fn(); }
+  }
+  return { load, add, preview, full, over, render, overlay, click, stop, get state() { return state; }, T_LIFT };
+})();
+
+</script>
 <script>/* src/layout.js */
 'use strict';
 // ============================================================
@@ -17736,6 +18151,7 @@ cv.addEventListener('pointerdown', e => {
   // primary pointer means the drag's release was lost: the held monster goes back first
   if (R.drag) { if (!e.isPrimary && e.pointerId !== R.drag.pid) return; returnDrag(); R.drag = null; }
   Sfx.init();
+  if (R.popups.length && R.popups[0].kind === 'finale') { Finale.click(p); return; }
   if (R.popups.length) { popupClick(toOv('popup', p)); return; }
   if (R.spot) { spotClick(p); return; }                 // tutorial spotlight: only the highlighted button works
   if (R.userPaused) { pauseMenuClick(toOv('pause', p)); return; }
@@ -18038,6 +18454,7 @@ function drawCompanionPreview(ms, x, y) { ctx.save(); ctx.translate(x, y); ctx.s
 
 function render() {
   if (R.rotate) return drawRotate();
+  if (Finale.full()) return Finale.render();
   if (LAY.portrait) return renderPortrait();
   const { s, ox, oy, dpr } = view;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -18079,7 +18496,7 @@ function renderPortrait() {
 let last = performance.now();
 function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
-  try { update(dt); render(); }
+  try { update(dt); render(); Finale.overlay(); }
   catch (err) {
     console.error(err);
     // A throw mid-draw would leave save() calls unbalanced and state (alpha, transforms…) stuck for every later
@@ -18103,6 +18520,7 @@ function boot2() {
   else setTimeout(() => say(T('main.welcomeBack'), 3), 500);
   if (WorldArt.prewarm) for (const c of S.cities) WorldArt.prewarm(c.w, c.city);
   if (CONFIG.dev && /[?&]dev\b/.test(location.search)) Dev.toggle();
+  if (CONFIG.ending.link && /[?&]finale\b/.test(location.search)) Finale.preview();
   last = performance.now();
   requestAnimationFrame(frame);
   Poki.watchLoading();
