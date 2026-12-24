@@ -598,10 +598,17 @@ STR.tr = {
 
   // mutagen pop-up
   'tut.mutagen.title': 'MUTAJEN HAZIR!',
-  'tut.mutagen.body': 'Mutajen hazır! Şırıngayı almak için makinedeki MUTAJEN yazısına tıkla, sonra iğnelemek istediğin canavarı seç.',
-  'tut.mutagen.bodyTouch': 'Mutajen hazır! Şırıngayı almak için makinedeki MUTAJEN yazısına dokun, sonra iğnelemek istediğin canavara dokun.',
+  'tut.mutagen.body': 'Mutajen kutun doldu! Şırıngayı al ve istediğin yaratığa mutajen enjekte et.',
+  'tut.mutagen.bodyTouch': 'Mutajen kutun doldu! Şırıngayı al ve istediğin yaratığa mutajen enjekte et.',
   'tut.mutagen.undo': 'Fikrin mi değişti? Şırıngayı geri koymak için Esc’ye bas.',
   'tut.mutagen.undoTouch': 'Fikrin mi değişti? Şırıngayı geri koymak için yine MUTAJEN’e dokun.',
+  'tut.mutLost.title': 'MUTASYON KAYBOLDU!',
+  'tut.mutLost.body': 'Bir mutantı normal bir canavarla birleştirirsen mutasyon kaybolur. Ama merak etme: Bu, mutajen kutunu doldurur!',
+  'tut.weak.title': 'ÇOK MU YAVAŞ?',
+  'tut.weak.body': 'Daha yüksek seviyeli bir canavarla onu daha hızlı yenebilirsin. Bir tane yarat!',
+  'tut.end.title': 'TEBRİKLER!',
+  'tut.end.body': 'DÜNYA ARTIK SENİN!',
+  'tut.end.again': 'TEKRAR OYNA!',
 
   // Rush / Berserk pop-ups
   'tut.rush.title': 'HIZLAN!',
@@ -634,9 +641,10 @@ STR.tr = {
   'sim.say.boss.1': 'Bir kahraman daha rezil oldu!', 'sim.say.boss.2': 'BOSS EZİLDİ! MUHAHAHA!', 'sim.say.boss.3': 'Ellerinden gelen bu mu?!',
   'sim.say.alchGone.1': 'Kimse mi? Hıh. Zaten tadı sahte.', 'sim.say.alchGone.2': 'Peki. Güzel sahte altınım bende kalsın.',
   'sim.say.alchOffer': 'Psst! Altının mı az? ALTINIMI dene!',
+  'sim.say.safety': 'Altının mı az? Şu BEDAVA! Yakala!',
   'sim.say.alchTaken.1': 'Tamamen sahte. Harcarken gerçek!', 'sim.say.alchTaken.2': 'Gübre, limon... ve DEHA!',
   'sim.say.world': '{from} BENİM! Sıradaki: {to}!',
-  'sim.say.eureka': 'EUREKA! HARİKA bir şey yapabilirim! Makinemdeki KAYNAKLAR’a tıkla!',
+  'sim.say.eureka': 'EUREKA! HARİKA yeni bir fikrim var!',
   'sim.say.behold': 'Huzurlarınızda: {name} {tier}!',
   'sim.say.laserResearch': 'Lazer araştırması bitti! YÜKSELTMEK için lazere tıkla!',
   'sim.say.laserUp': 'GELİŞTİRİLMİŞ KIYAMET LAZERİME BAKIN!',
@@ -731,7 +739,8 @@ STR.tr = {
   'sim.inv.needTitle': 'YENİ İCAT: {name} {tier}  ({parts}/3)',
   'sim.inv.needLine': 'Dr. Malevolo’nun en yeni icadı için bazı malzemeler lazım.',
   'sim.inv.needSmall': 'Merak etme, canavarların Araştırma Enstitüsü araçlarını yıktıkça bunları kendiliğinden toplar.',
-  'sim.inv.title': 'İCAT: {name} {tier}?',
+  'sim.inv.title': 'YENİ İCAT!',
+  'sim.inv.new': 'Dr. Malevolo yeni bir icat buldu: {name} {tier}! Hemen yap!',
   'sim.inv.perm': 'Kalıcı: TÜM canavarlara +%{bonus} hasar ve gelir.',
   'sim.inv.replaces': 'Önceki kademenin yerini alır.',
   'sim.inv.follows': 'Canavar ekibinle birlikte savaşa katılır.',
@@ -795,6 +804,7 @@ STR.tr = {
   'lab.chalk.2': '2. Adım: Dünyayı ele geçir',
   'lab.chalk.3': '3. Adım: Eğlen',
   'lab.domination': 'DÜNYA HÂKİMİYETİ: {pct}',
+  'lab.conquests': 'Dünya fethedildi: {n}',
   'lab.doomsdayIn': 'KIYAMETE',
 
   // --- vats ---

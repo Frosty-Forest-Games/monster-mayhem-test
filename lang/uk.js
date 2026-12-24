@@ -600,10 +600,17 @@ STR.uk = {
 
   // mutagen pop-up
   'tut.mutagen.title': 'МУТАГЕН ГОТОВИЙ!',
-  'tut.mutagen.body': 'Мутаген готовий! Клацни МУТАГЕН на машині, щоб узяти шприц, а тоді обери монстра для уколу.',
-  'tut.mutagen.bodyTouch': 'Мутаген готовий! Тицьни МУТАГЕН на машині, щоб узяти шприц, а тоді тицьни монстра для уколу.',
+  'tut.mutagen.body': 'Твій бокс із мутагеном заряджено! Візьми шприц і вколи мутаген будь-якій істоті.',
+  'tut.mutagen.bodyTouch': 'Твій бокс із мутагеном заряджено! Візьми шприц і вколи мутаген будь-якій істоті.',
   'tut.mutagen.undo': 'Передумав? Натисни Escape, щоб покласти шприц назад.',
   'tut.mutagen.undoTouch': 'Передумав? Тицьни МУТАГЕН ще раз, щоб покласти шприц назад.',
+  'tut.mutLost.title': 'МУТАЦІЮ ВТРАЧЕНО!',
+  'tut.mutLost.body': 'Якщо з’єднати мутанта зі звичайним монстром, мутація зникає. Але не хвилюйся: це заряджає твій бокс із мутагеном!',
+  'tut.weak.title': 'НАДТО ПОВІЛЬНО?',
+  'tut.weak.body': 'З монстром вищого рівня переможеш швидше. Створи його!',
+  'tut.end.title': 'ВІТАЄМО!',
+  'tut.end.body': 'ТЕПЕР СВІТ ТВІЙ!',
+  'tut.end.again': 'ГРАТИ ЗНОВУ!',
 
   // Rush / Berserk pop-ups
   'tut.rush.title': 'РИВОК!',
@@ -648,12 +655,13 @@ STR.uk = {
   'sim.say.alchGone.1': 'Ніхто? Гм. Однаково на смак фальшиве.', 'sim.say.alchGone.2': 'Гаразд. Залишу своє любе фальшиве золото собі.',
   // offering his alchemy gold (whispering)
   'sim.say.alchOffer': 'Пс-с! Бракує монет? Бери моє ЗОЛОТО!',
+  'sim.say.safety': 'Бракує монет? Отой — ДАРМА! Хапай!',
   // the player took the alchemy gold
   'sim.say.alchTaken.1': 'Геть фальшиве. Витрачається по-справжньому!', 'sim.say.alchTaken.2': 'Гній, лимони... і ГЕНІАЛЬНІСТЬ!',
   // a whole world conquered
   'sim.say.world': '{from} — у моїх лапах! Далі: {to}!',
   // all three research parts collected
-  'sim.say.eureka': 'ЕВРИКА! Я можу змайструвати щось ДИВОВИЖНЕ! Клацни РЕСУРСИ на моїй машині!',
+  'sim.say.eureka': 'ЕВРИКА! Маю нову ДИВОВИЖНУ ідею!',
   // an invention was built
   'sim.say.behold': 'Узріть: {name} {tier}!',
   'sim.say.laserResearch': 'Дослідження лазера завершено! Клацни лазер для АПГРЕЙДУ!',
@@ -751,7 +759,8 @@ STR.uk = {
   'sim.inv.needTitle': 'НОВИЙ ВИНАХІД: {name} {tier}  ({parts}/3)',
   'sim.inv.needLine': 'Для найновішого винаходу Доктору Малеволо потрібні особливі матеріали.',
   'sim.inv.needSmall': 'Не хвилюйся, монстри зберуть їх самі, трощачи транспорт Науково-дослідного інституту.',
-  'sim.inv.title': 'ВИНАЙТИ {name} {tier}?',
+  'sim.inv.title': 'НОВИЙ ВИНАХІД!',
+  'sim.inv.new': 'Доктор Малеволо придумав новий винахід: {name} {tier}! Створи його зараз!',
   'sim.inv.perm': 'Назавжди: +{bonus}% шкоди й прибутку ВСІМ монстрам.',
   'sim.inv.replaces': 'Замінює попередній ступінь.',
   'sim.inv.follows': 'Іде в бій разом із твоїм загоном.',
@@ -815,6 +824,7 @@ STR.uk = {
   'lab.chalk.2': 'Крок 2: Захопити світ',
   'lab.chalk.3': 'Крок 3: Розважатися',
   'lab.domination': 'СВІТОВЕ ПАНУВАННЯ: {pct}',                    // under the holographic world map
+  'lab.conquests': 'Світ підкорено: {n}',
   'lab.doomsdayIn': 'КІНЕЦЬ СВІТУ',                                // tiny label over a red countdown clock; ~11 chars
 
   // --- vats ---

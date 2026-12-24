@@ -598,10 +598,17 @@ STR.ko = {
 
   // mutagen pop-up
   'tut.mutagen.title': '돌연변이 약 준비 완료!',
-  'tut.mutagen.body': '돌연변이 약이 준비됐습니다! 기계의 돌연변이 약을 클릭해 주사기를 들고, 주사할 몬스터를 고르세요.',
-  'tut.mutagen.bodyTouch': '돌연변이 약이 준비됐습니다! 기계의 돌연변이 약을 탭해 주사기를 들고, 주사할 몬스터를 탭하세요.',
+  'tut.mutagen.body': '돌연변이 약 상자가 충전됐습니다! 주사기를 들고 원하는 몬스터에게 약을 주사하세요.',
+  'tut.mutagen.bodyTouch': '돌연변이 약 상자가 충전됐습니다! 주사기를 들고 원하는 몬스터에게 약을 주사하세요.',
   'tut.mutagen.undo': '마음이 바뀌었나요? Esc 키를 누르면 주사기를 돌려놓습니다.',
   'tut.mutagen.undoTouch': '마음이 바뀌었나요? 돌연변이 약을 다시 탭하면 주사기를 돌려놓습니다.',
+  'tut.mutLost.title': '돌연변이가 사라졌습니다!',
+  'tut.mutLost.body': '돌연변이를 일반 몬스터와 합치면 돌연변이가 사라집니다. 하지만 걱정 마세요. 돌연변이 약 상자가 충전됩니다!',
+  'tut.weak.title': '너무 느린가요?',
+  'tut.weak.body': '레벨이 더 높은 몬스터라면 더 빨리 물리칠 수 있습니다. 하나 만들어 보세요!',
+  'tut.end.title': '축하합니다!',
+  'tut.end.body': '이제 세계는 당신의 것입니다!',
+  'tut.end.again': '다시 플레이!',
 
   // Rush / Berserk pop-ups
   'tut.rush.title': '러시!',
@@ -634,9 +641,10 @@ STR.ko = {
   'sim.say.boss.1': '영웅 하나 또 망신 줬다!', 'sim.say.boss.2': '보스 박살! 므하하!', 'sim.say.boss.3': '고작 그게 다냐?!',
   'sim.say.alchGone.1': '아무도 안 가져가? 흥. 어차피 가짜다.', 'sim.say.alchGone.2': '좋아. 내 예쁜 가짜 황금은 내가 갖지.',
   'sim.say.alchOffer': '쉿! 코인 부족해? 내 황금 써 봐!',
+  'sim.say.safety': '코인 부족해? 저건 공짜야! 잡아!',
   'sim.say.alchTaken.1': '완전 가짜. 그래도 진짜처럼 쓰인다!', 'sim.say.alchTaken.2': '거름, 레몬... 그리고 천재성!',
   'sim.say.world': '{from} 정복! 다음은 {to} 차례다!',
-  'sim.say.eureka': '유레카! 굉장한 걸 만들 수 있겠어! 내 기계의 자원을 클릭해!',
+  'sim.say.eureka': '유레카! 굉장한 아이디어가 떠올랐어!',
   'sim.say.behold': '보아라: {name} {tier}!',
   'sim.say.laserResearch': '레이저 연구 완료! 레이저를 클릭해 업그레이드해라!',
   'sim.say.laserUp': '강화된 내 종말 레이저를 보아라!',
@@ -731,7 +739,8 @@ STR.ko = {
   'sim.inv.needTitle': '새 발명품: {name} {tier}  ({parts}/3)',
   'sim.inv.needLine': '말레볼로 박사의 최신 발명품에는 특정 재료가 필요합니다.',
   'sim.inv.needSmall': '걱정 마세요. 몬스터들이 연구소 수송차를 부수면서 자동으로 모아 옵니다.',
-  'sim.inv.title': '{name} {tier} 발명?',
+  'sim.inv.title': '새 발명품!',
+  'sim.inv.new': '말레볼로 박사가 새 발명품을 떠올렸습니다: {name} {tier}! 지금 만드세요!',
   'sim.inv.perm': '영구 효과: 모든 몬스터의 피해량과 수입 +{bonus}%.',
   'sim.inv.replaces': '이전 단계를 대체합니다.',
   'sim.inv.follows': '몬스터 분대를 따라 전투에 나섭니다.',
@@ -795,6 +804,7 @@ STR.ko = {
   'lab.chalk.2': '2단계: 세계 정복',
   'lab.chalk.3': '3단계: 즐기기',
   'lab.domination': '세계 정복률: {pct}',
+  'lab.conquests': '세계 정복: {n}회',
   'lab.doomsdayIn': '종말까지',
 
   // --- vats ---
