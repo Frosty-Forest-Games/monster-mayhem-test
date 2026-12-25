@@ -647,6 +647,7 @@ STR.ja = {
   'sim.lucky': 'ラッキー実験！',
   'sim.mutation': '突然変異！',
   'sim.xCoins': 'コイン×{mult}！',
+  'sim.dmgUp': 'ダメージ×{k}！',
   'sim.hardBoss': 'ヤバい！',
   'sim.hardBoss2': '強敵だ！ごほうびもデカい！',
   'sim.bossDown': 'ボス撃破！',

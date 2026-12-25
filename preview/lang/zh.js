@@ -647,6 +647,7 @@ STR.zh = {
   'sim.lucky': '幸运实验！',
   'sim.mutation': '突变！',
   'sim.xCoins': '×{mult}金币！',
+  'sim.dmgUp': '伤害×{k}！',
   'sim.hardBoss': '糟糕！',
   'sim.hardBoss2': '首领强大，奖励丰厚！',
   'sim.bossDown': '首领已摧毁！',

@@ -650,6 +650,7 @@ STR.pl = {
   'sim.lucky': 'SZCZĘŚLIWY EKSPERYMENT!',
   'sim.mutation': 'MUTACJA!',
   'sim.xCoins': '×{mult} MONET!',
+  'sim.dmgUp': 'OBRAŻENIA ×{k}!',
   'sim.hardBoss': 'OJ, OJ!',
   'sim.hardBoss2': 'WIELKI BOSS, WIELKI ŁUP!',
   'sim.bossDown': 'BOSS ZNISZCZONY!',

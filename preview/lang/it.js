@@ -648,6 +648,7 @@ STR.it = {
   'sim.lucky': 'ESPERIMENTO FORTUNATO!',
   'sim.mutation': 'MUTAZIONE!',
   'sim.xCoins': 'MONETE ×{mult}!',
+  'sim.dmgUp': 'DANNI ×{k}!',
   'sim.hardBoss': 'OH-OH!',
   'sim.hardBoss2': 'GRANDE BOSS, GRANDE BOTTINO!',
   'sim.bossDown': 'BOSS DISTRUTTO!',

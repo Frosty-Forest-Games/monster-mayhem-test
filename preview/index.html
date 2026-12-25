@@ -176,9 +176,10 @@ function videoIcon(x, y, s = 1) {
 // Rewarded buttons are never green (Poki); this purple stands for "watch a video" everywhere.
 const AD_COL = '#8a3ce0';
 // Hand-drawn style progress bar.
-function bar(x, y, w, h, frac, col, bg = '#2a1a48', lw = 3) {
+function bar(x, y, w, h, frac, col, bg = '#2a1a48', lw = 3, lag = 0) {   // lag: a pale piece up to here (health just lost)
   rr(x, y, w, h, h / 2); fs(bg, lw);
-  const f = clamp(frac, 0, 1);
+  const f = clamp(frac, 0, 1), g = clamp(lag, 0, 1);
+  if (g > f + 0.002) { ctx.save(); rr(x, y, w, h, h / 2); ctx.clip(); ctx.fillStyle = '#fff3b0'; ctx.fillRect(x + w * f, y, w * (g - f), h); ctx.restore(); rr(x, y, w, h, h / 2); fs(null, lw); }
   if (f > 0.001) { ctx.save(); rr(x, y, w, h, h / 2); ctx.clip(); ctx.fillStyle = col; ctx.fillRect(x, y, w * f, h);
     ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(x, y + 2, w * f, h * 0.3); ctx.restore(); rr(x, y, w, h, h / 2); fs(null, lw); }
 }
@@ -1009,6 +1010,7 @@ STR.en = {
   'sim.lucky': 'LUCKY EXPERIMENT!',            // a monster came out one level higher than usual
   'sim.mutation': 'MUTATION!',
   'sim.xCoins': '×{mult} COINS!',              // coin multiplier ({mult} = 2, 3…)
+  'sim.dmgUp': 'DAMAGE ×{k}!',                 // at the boss when a stronger monster joins the fight; {k} = 1.8
   'sim.hardBoss': 'UH-OH!',                      // comic warning when one of the nine hard bosses appears
   'sim.hardBoss2': 'BIG BOSS, BIG LOOT!',        // under it, smaller: it has more health and pays more
   'sim.bossDown': 'BOSS DESTROYED!',
@@ -1696,10 +1698,18 @@ const CONFIG = {
     // of them), is a HARD BOSS: `k` × the health and `k` × the coins (the first one `first` ×). A comic warning bursts out when
     // it comes on screen (hardBossWarning, sim.js). every: 0 = no hard bosses. PROVISIONAL numbers.
     hardBoss: { every: 3, from: 4, k: 2.2, first: 1.7 },
+    // A boss never gets weaker by itself: the squad's strength alone decides how long it takes (user, 2026-12-25). `bossEase`: the
+    // health of an ordinary boss (not the hard ones, not the last of the game) × this, for the same coins, so slower players'
+    // fights stay short without the archived tiring below. PROVISIONAL.
+    bossEase: 0.85,
+    // A boss fight that takes longer than `after` s earns coins at the player's normal average rate: the squad's income plus what
+    // destruction brings on the road (EARN_KILLS, state.js), so a stronger monster is always within reach. PROVISIONAL.
+    longFight: { after: 20 },
+    // ARCHIVED IDEA, switched off by the user on 2026-12-25; don't switch it on unless the user asks (`enabled` is the one switch).
     // Bosses tire, so no fight drags on: from `after` s into the fight on, every further second adds `k` to the damage a boss
     // takes (0.2 = +20% per second). Hard bosses and the last boss of the game start later (`hardAfter`, `lastAfter`) and
-    // tire faster (`hardK`). after: 0 = off. PROVISIONAL numbers.
-    bossTire: { after: 8, k: 0.2, hardAfter: 20, lastAfter: 35, hardK: 0.4 },
+    // tire faster (`hardK`).
+    bossTire: { enabled: false, after: 8, k: 0.2, hardAfter: 20, lastAfter: 35, hardK: 0.4 },
     reward: { scenery: 0.5, light: 0.6, medium: 0.6, heavy: 0.75, elite: 0.9, transport: 0.4, boss: 1.9, finalBoss: 3.75 }, // coins = enemy HP × this (new-economy pass 4: halved from the pass-1 ×2.5, now ×1.25 the original)
     // §4.21: no stagger (one panel). The old per-world first-segment lengths were [0.7, 1.0, 1.3].
     transportBonusSec: 45,                      // research transports also pay this many seconds of combined base income
@@ -1807,9 +1817,9 @@ const CONFIG = {
   alchemy: { spawns: 8, window: 120, starved: 0.75, maxCreations: 4, maxMerges: 4, after: 180, cooldown: 600, visible: 20 },
 
   // ---- ONE-HOUR BUILD: help for a squad that is too weak (all PROVISIONAL) ----
-  // The "TOO SLOW?" pop-up: the best monster is `gap` or more levels below what the current road needs, while the squad is
-  // fighting; at most once per city, never in the first `after` s of play.
-  tooWeak: { gap: 3, after: 60, wait: 3 },
+  // The "TOO SLOW?" pop-up: `wait` s into a boss fight that would still take the squad `secs` s or more; once per city, again in the
+  // same city only after `again` s; never in the first `after` s of play, nor when the highest level is already there.
+  tooWeak: { secs: 55, after: 60, wait: 3, again: 240 },
   // The free golden transport: the best monster is `gap` or more levels short AND the coins in hand plus `waitSec` s of
   // earnings don't buy `spawns` monsters. It pays `spawns` creations' worth, needs no ad, comes on top of the normal ones,
   // and rests `cooldown` s.
@@ -12103,13 +12113,15 @@ const ArtFx = (() => {
   // never covers the monsters. A list marked _artBack skips those kinds when the game draws it later.
   const BACK = new Set(['chunk', 'chip', 'dust']);
   function drawList(list, keep) {
-    let other = null;
+    let other = null, over = null;
     for (const p of list) {
       if (!keep(p)) continue;
+      if (p.over) { (over || (over = [])).push(p); continue; }   // an important comic text: never covered by an impact
       const f = NEW[p.type];
       if (f) { ctx.save(); f(p, p.age / p.life); ctx.restore(); } else (other || (other = [])).push(p);
     }
     if (other) oldDraw(other);
+    if (over) oldDraw(over);
   }
   drawParts = function (list) { drawList(list, list._artBack ? p => !BACK.has(p.type) : () => true); };
 
@@ -12882,7 +12894,7 @@ const ArtFx = (() => {
     if (s > 0 && Math.random() < 0.6) return;     // back-slot hits: quieter
     if (Math.random() > 0.4) return;               // strong-hit words, not every hit
     const W = WORDS[lv] || (ranged ? RANGED_W : MELEE_W);
-    for (const q of c._.parts) if (q._artW && q.age < q.life * 0.5) return;   // one attack word at a time
+    for (const q of c._.parts) if (q.over || (q._artW && q.age < q.life * 0.5)) return;   // one attack word at a time, none over an important text
     const e = c.enc[0], top = e ? encGY(e) - e.h * e.scale : y - 56;   // above the target's head, so the target itself stays in view
     comicText(c._.parts, T('fx.' + pick(W)), clamp(x + 10, 80, PW - 80), clamp(Math.min(y - 40, top - 24), TY + 22, GY - 40), 26 + Math.min(16, lv * 0.5), { life: 0.6, rot: rand(-0.22, 0.22), bcol: pick(['#ff3b2f', '#ff9a1f', '#a35bd8']), col: '#fff36b', _artW: 1 });
   }
@@ -12999,7 +13011,7 @@ function newState() {
     // dex.mg = levels whose temporary mutant was discovered, in that order (mutagen.js)
     dex: { n: {}, m: {}, mList: [], mg: [] },
     comp: { tiers: { eyefi: 0, brainbug: 0, bitebot: 0 }, idx: 0, parts: 0, due: null, pending: false, price: 0, told: -1 },   // price: of the invention that is ready; told: its pop-up was shown
-    weakCity: -1,   // the last city (0..29) that showed the "too slow?" pop-up
+    weakCity: -1, weakAt: 0,   // the last city (0..29) that showed the "too slow?" pop-up, and when (s of play)
     safetyCd: 0,    // seconds until another free golden transport may come
     counted: 0,
     laser: { lv: 0, charge: 0, shots: 0, research: 0, boosted: false },
@@ -13148,6 +13160,8 @@ function mkEnc(c, cls, hp, isBoss = false) {
   if (cls === 'transport') e.transport = true;
   return e;
 }
+// the squad's strength without boosts and mutations: what a new monster really adds
+const squadPlain = c => squadOf(c).reduce((a, m) => a + baseOf(m.lv), 0) * (1 + compBonus());
 // BALANCE STUDY: hard bosses (CONFIG.combat.hardBoss): the last road of every n-th city, never the last city of the game.
 function isHardRoad(c) {
   const q = CONFIG.combat.hardBoss, g = cityG(c) + 1;
@@ -13157,7 +13171,7 @@ const hardK = c => { const q = CONFIG.combat.hardBoss; return cityG(c) + 1 === q
 const isLastBoss = (c, e) => e.final && cityG(c) === CONFIG.combat.duo.cities - 1;
 // how much more damage a boss takes because the fight has gone on for long (CONFIG.combat.bossTire)
 function bossTired(c, e) {
-  const q = CONFIG.combat.bossTire; if (!e.boss || !q.after) return 1;
+  const q = CONFIG.combat.bossTire; if (!q.enabled || !e.boss) return 1;   // archived: off
   const slow = e.hard || isLastBoss(c, e), from = isLastBoss(c, e) ? q.lastAfter : e.hard ? q.hardAfter : q.after;
   return 1 + Math.max(0, c.bossT - from) * (slow ? q.hardK : q.k);
 }
@@ -13181,6 +13195,7 @@ function genSegment(c) {
   }
   const boss = mkEnc(c, c.cp === cc.checkpoints - 1 ? 'boss' : 'elite', sh.boss * secs * Rd * cc.checkpointHp[c.cp], true);
   if (isHardRoad(c)) { const k = hardK(c); boss.hp *= k; boss.max *= k; boss.reward *= k; boss.hard = 1; }
+  else if (!isLastBoss(c, boss)) { boss.hp *= cc.bossEase; boss.max *= cc.bossEase; }
   boss.at = at + 60; c.enc.push(boss);
   c.segLen = boss.at; c.dist = 0; c.bossT = 0;
 }
@@ -13473,11 +13488,13 @@ function updateCity(c, dt) {
   const sq = squadOf(c);
   if (!sq.length || c.conquered) { _.shots.length = 0; return; }        // no monster: the journey waits (progress & enemy HP preserved)
   const k = rushOn(c) ? CONFIG.rush.mult : 1, dtc = dt * k;
-  for (const m of sq) S.coins += incomeOf(m) * dtc;       // §4.21: every squad monster earns
+  const inc = longFight(c) ? 1 + EARN_KILLS : 1;
+  for (const m of sq) S.coins += incomeOf(m) * dtc * inc;       // §4.21: every squad monster earns
   longWaitTick(dt);
   updateStatus(c, dtc);
   const e = c.enc[0];
   if (!e) { genSegment(c); return; }
+  if (e.boss) { bossBarTick(e, dt); if (c.dist >= e.at) strongerTick(c, e); }
   if (e.hard && !e.warned && encX(c, e) - e.w * e.scale / 2 < PW - 30) hardBossWarning(c, e);
   if (c.dist < e.at) {
     const nd = Math.min(e.at, c.dist + cc.walkSpeed * dtc);
@@ -13666,6 +13683,19 @@ function killEnc(c, e, lv) {
     if (bonus >= 1) { S.coins += bonus; floatCoins(c._.parts, bonus, clamp(x - 40, 80, PW - 80), clamp(GY - h, TY + 30, GY - 32)); }
   }
   if (e.boss) bossDefeated(c, e);
+}
+// A boss fight that drags on (CONFIG.combat.longFight): no destruction coins for so long, so the squad earns them on top.
+const longFight = c => atBoss(c) && c.bossT > CONFIG.combat.longFight.after;
+// The boss's health bar shows the last hits as a pale piece that catches up (e._lag), so the speed of the fight can be seen.
+function bossBarTick(e, dt) { e._lag = e._lag == null ? e.hp : Math.max(e.hp, e._lag - Math.max((e._lag - e.hp) * 3, e.max * 0.004) * dt); }
+// The squad got stronger during a boss fight (a better monster joined, a merge came back): say by how much, once, at the boss;
+// its bar glows (c._.up). Compared with the strongest squad of this fight; boosts and mutations don't count.
+function strongerTick(c, e) {
+  const p = squadPlain(c), f = c._.fight; if (!f || f.id !== e.id) { c._.fight = { id: e.id, best: p }; return; }
+  if (p <= f.best * 1.02) return;
+  const k = p / f.best; f.best = p; if (k < 1.1 || !isFinite(k)) return;
+  c._.up = { id: e.id, t: 0 }; const [x, y] = encHitPoint(c, e);
+  comicFit(c._.parts, T('sim.dmgUp', { k: k < 10 ? +k.toFixed(1) : Math.round(k) }), x, Math.max(y - e.h * e.scale * 0.35, CV.top + CV.hud + 40), LAY.portrait ? 32 : 36, { life: 1.7, rot: 0.05, bcol: '#ff8a1f', col: '#fff', over: 1 });
 }
 // BALANCE STUDY: a hard boss comes on screen: a comic warning in the city, no pop-up, no pause, once per boss (e.warned is saved)
 function hardBossWarning(c, e) {
@@ -16643,6 +16673,12 @@ function drawSquadNote(c, i) {
   ctx.restore();
   addHit(scrRect(i, x, y, w, h), () => { c._.note = null; });
 }
+// a boss's health: the hits just landed as a pale piece, and a golden glow for a moment after the squad got stronger (sim.js strongerTick)
+function bossBar(c, e, x, y, w, h, lw) {
+  const u = c._.up, a = u && u.id === e.id ? 1 - (R.t - (u.t || (u.t = R.t))) / 1.8 : 0;
+  if (a > 0) { ctx.save(); ctx.globalAlpha = a * (0.6 + 0.4 * Math.sin(R.t * 18)); rr(x - 5, y - 5, w + 10, h + 10, h / 2 + 5); ctx.lineWidth = 5; ctx.strokeStyle = '#ffe600'; ctx.stroke(); ctx.restore(); }
+  bar(x, y, w, h, e.hp / e.max, e.final ? '#ff3b5c' : '#ff8a1f', '#3a2a48', lw, (e._lag || 0) / e.max);
+}
 const CAP_MAX = 330;   // the widest the city caption box (top left) may grow
 function drawCityHud(c, i, m) {
   const wl = CONFIG.worlds[c.w], d = R.drag, sq = squadOf(c), q = CONFIG.squad, P = LAY.portrait, hb = CV.top + CV.hud;   // hb: below the top UI
@@ -16662,7 +16698,7 @@ function drawCityHud(c, i, m) {
     rr(bx - 6, 4, bw2 + 12, 42, 10); fs('rgba(26,16,32,0.88)', 3);
     ctx.font = `17px ${FONT}`; let ns = 17; const nm = (e.hard ? '☠☠ ' : e.final ? '☠ ' : '') + e.name; while (ctx.measureText(nm).width > bw2 - 4 && ns > 11) { ns--; ctx.font = `${ns}px ${FONT}`; }
     ctext(nm, bx + bw2 / 2, 16, ns, e.final ? '#ff8a8a' : '#ffe66d', null);
-    bar(bx, 29, bw2, 11, e.hp / e.max, e.final ? '#ff3b5c' : '#ff8a1f', '#3a2a48', 2.5);
+    bossBar(c, e, bx, 29, bw2, 11, 2.5);
   } else drawProgress(c, cw + 6, PW - 8);
   // row 2: the squad cards (§4.22: every slot, a free one as a dashed EMPTY SLOT card, so the three slots always show)
   const cwid = (PW - 12 - 6 * (q.size - 1)) / q.size, firstFree = c.sq.indexOf(null);
@@ -17229,14 +17265,13 @@ function tutCheck(dt = 0) {
   // first invention: wait until its appear effect has played (fix list 3, #2)
   if (!S.tut.inventTip && Object.values(S.comp.tiers).some(v => v > 0) && !queued('tipInvent') && R.t - (R.compAppear ? R.compAppear.t0 : -99) > 1.6) R.popups.push({ kind: 'tipInvent', t: 0 });
 }
-// ONE-HOUR BUILD: "Too slow?": the best monster is CONFIG.tooWeak.gap levels or more below what this road needs (an internal
-// number the player never sees). At a boss, at most once per city; S.weakCity = the city that has shown it.
+// "Too slow?": a boss that would take this squad CONFIG.tooWeak.secs s or more. Early in the fight, once per city (S.weakCity, S.weakAt).
 function tooWeakCheck(queued) {
   const c = S.cities[0], tw = CONFIG.tooWeak;
-  if (S.weakCity === cityG(c) || S.playTime < tw.after || !S.tut.clickTip || paused() || modalOpen() || R.drag || R.laserTargeting || queued('tooWeak')) return;
-  if (!activeMon(c) || !atBoss(c) || c.bossT < tw.wait || levelsShort(c) < tw.gap) return;
-  if (R.giftEnc === c.enc[0].id) return;   // the mutagen gift came in this fight: one pop-up is enough
-  S.weakCity = cityG(c); R.weakEnc = c.enc[0].id; R.popups.push({ kind: 'tooWeak', t: 0, hold: 0.6, lv: topLevel() });
+  if ((S.weakCity === cityG(c) && S.playTime - (S.weakAt || 0) < tw.again) || S.playTime < tw.after || !S.tut.clickTip || paused() || modalOpen() || R.drag || R.laserTargeting || queued('tooWeak')) return;
+  if (!activeMon(c) || !atBoss(c) || c.bossT < tw.wait || topLevel() >= MAXLV || c.enc[0].hp < tw.secs * squadDps(c)) return;
+  if (R.giftEnc === c.enc[0].id && c.bossT < tw.wait + 15) return;   // the mutagen gift came in this fight: not right after it
+  S.weakCity = cityG(c); S.weakAt = S.playTime; R.weakEnc = c.enc[0].id; R.popups.push({ kind: 'tooWeak', t: 0, hold: 0.6, lv: topLevel() });
 }
 // ONE-HOUR BUILD: a new invention announces itself: its pop-up opens once by itself (S.comp.told = the invention it was
 // shown for), a moment after its third part has landed in the machine, and never on top of something else.
@@ -18379,7 +18414,7 @@ function cityStripP(c, r) {
   if (e && e.boss && encX(c, e) - e.w * e.scale / 2 < PW) {   // the boss: its name and health
     const nm = clipText((e.hard ? '☠☠ ' : e.final ? '☠ ' : '') + e.name, 18, 196);
     ctext(nm, r.x + 12, cy + 1, 18, e.final ? '#ff8a8a' : '#ffe66d', null, 0, 'left');
-    bar(r.x + 216, cy - 6, r.w - 228, 12, e.hp / e.max, e.final ? '#ff3b5c' : '#ff8a1f', '#3a2a48', 2);
+    bossBar(c, e, r.x + 216, cy - 6, r.w - 228, 12, 2);
     return;
   }
   const nm = clipText(upper(CONFIG.worlds[c.w].cities[c.city]), 18, 160);
@@ -18765,6 +18800,7 @@ function placeInSquad(c, m) {
   const k = c.sq.indexOf(m), sl = c._.sl, per = CONFIG.combat.attackPeriod;
   if (!k) sl[0].atkT = 0;
   for (let s = 1; s < c.sq.length; s++) if (c.sq[s]) sl[s].atkT = sl[0].atkT - per * s / c.sq.length;
+  if (inContact(c)) sl[k].atkT = per * 0.9;   // joining a fight: the newcomer hits at once
   return k;
 }
 function mergeFx(vi, lv) {

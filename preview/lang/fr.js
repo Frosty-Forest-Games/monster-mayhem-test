@@ -648,6 +648,7 @@ STR.fr = {
   'sim.lucky': 'EXPÉRIENCE CHANCEUSE !',
   'sim.mutation': 'MUTATION !',
   'sim.xCoins': 'PIÈCES ×{mult} !',
+  'sim.dmgUp': 'DÉGÂTS ×{k} !',
   'sim.hardBoss': 'OH-OH !',
   'sim.hardBoss2': 'GROS BOSS, GROS BUTIN !',
   'sim.bossDown': 'BOSS DÉTRUIT !',

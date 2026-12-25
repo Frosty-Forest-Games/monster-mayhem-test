@@ -649,6 +649,7 @@ STR.es = {
   'sim.lucky': '¡EXPERIMENTO CON SUERTE!',
   'sim.mutation': '¡MUTACIÓN!',
   'sim.xCoins': '¡×{mult} MONEDAS!',
+  'sim.dmgUp': '¡DAÑO ×{k}!',
   'sim.hardBoss': '¡AY, AY, AY!',
   'sim.hardBoss2': '¡GRAN JEFE, GRAN BOTÍN!',
   'sim.bossDown': '¡JEFE DESTRUIDO!',

@@ -657,6 +657,7 @@ STR.tr = {
   'sim.lucky': 'ŞANSLI DENEY!',
   'sim.mutation': 'MUTASYON!',
   'sim.xCoins': '×{mult} ALTIN!',
+  'sim.dmgUp': 'HASAR ×{k}!',
   'sim.hardBoss': 'EYVAH!',
   'sim.hardBoss2': 'BÜYÜK BOSS, BÜYÜK ÖDÜL!',
   'sim.bossDown': 'BOSS YOK EDİLDİ!',
