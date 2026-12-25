@@ -1846,7 +1846,9 @@ const CONFIG = {
   // ---- Rewarded ads (spec §20) — simulated during development ----
   // simWithoutSdk: show the simulated ad when the Poki SDK is missing even in a public build. Only for test pages that can't
   // load Poki's CDN (the claude.ai test link); never for the build that goes to Poki (no reward when ads are blocked).
-  ads: { simDuration: 2.5, quietAfter: 30, simWithoutSdk: true },
+  // wait (s): Poki may never answer (poki.js, ask): go on without an ad that hasn't started by breakStart / rewardStart;
+  // stuck: an ad that started but hasn't ended by then gets a button to go on
+  ads: { simDuration: 2.5, quietAfter: 30, simWithoutSdk: true, wait: { breakStart: 10, rewardStart: 20, stuck: 90 } },
 
   // NOT IN SPEC — added to prevent a soft-lock: Create only makes current-lab-level monsters, so leftover
   // lower-level singletons could otherwise clog the 9 vats forever. While dragging, CREATE becomes a recycle chute.
@@ -2530,6 +2532,10 @@ const Music = (() => {
 //    No commercialBreak right after a rewarded break: back to the game straight away.
 //  * During every ad (rewarded or interstitial): R.ad is set, which pauses the simulation and blocks all input,
 //    and the audio is suspended. Both are restored when the ad resolves.
+//  * An ad that never answers never locks the game (ask): Poki's SDK loads in two steps, and an ad blocker or a lost
+//    connection can stop the second one. No ad started after a while: the game goes on without one (and stands still again
+//    if it comes late). An ad that started is never cut off by itself, but after a long while a button lets the player go on
+//    (drawAd). Times: CONFIG.ads.wait.
 //  * No ad timers of our own: commercialBreak() is only called at the natural breaks above.
 // ============================================================
 const Poki = (() => {
@@ -2564,6 +2570,27 @@ const Poki = (() => {
   const audioBack = () => Sfx.setPaused(!!(typeof document !== 'undefined' && document.hidden));
   function send(ev) { last = ev; if (has()) call(ev === 'start' ? 'gameplayStart' : 'gameplayStop'); }
 
+  // Asks Poki for an ad and holds the game (R.ad = ad) until it is over. Resolves with Poki's answer, or with `none`.
+  function ask(ad, request, startWait, none) {
+    return new Promise(resolve => {
+      const W = CONFIG.ads.wait; let started = false, over = false, timer = 0;
+      const goOn = v => { clearTimeout(timer); ad.goOn = null; if (R.ad === ad) R.ad = null; R.lastAdAt = R.t; audioBack(); resolve(v); };
+      const end = v => { if (!over) { over = true; goOn(v); } };
+      const onStart = () => {
+        if (over) return;
+        if (!started) {
+          started = ad.started = true; clearTimeout(timer);
+          if (!R.ad) R.ad = ad;   // it came after we had stopped waiting: the game stands still again
+          timer = setTimeout(() => { ad.goOn = () => end(none); }, W.stuck * 1000);
+        }
+        Sfx.setPaused(true);
+      };
+      timer = setTimeout(() => goOn(none), startWait * 1000);
+      let p; try { p = request(onStart); } catch (e) { p = none; }
+      Promise.resolve(p).then(end, () => end(none));
+    });
+  }
+
   function tick() {
     if (!loaded || !input || R.ad) return;   // nothing before loading + first input, nothing during an ad
     const want = menuOpen() ? 'stop' : 'start';
@@ -2572,11 +2599,10 @@ const Poki = (() => {
     if (want === 'stop') { if (last === 'start') send('stop'); return; }   // nothing to stop before the first start (a first tap that opens a pop-up)
     // back to gameplay: after a pop-up/menu/pause closed, an interstitial may play first
     if (last === 'stop' && !noBreak && has()) {
-      R.ad = { kind: 'break', started: false };
-      let p; try { p = window.PokiSDK.commercialBreak(() => { if (R.ad) R.ad.started = true; Sfx.setPaused(true); }); } catch (e) { p = null; }
+      const ad = R.ad = { kind: 'break', started: false };
       // gameplayStart the moment the break ends (not on the next frame: a slow or hidden frame must never leave the
       // game playing after a "stop"); if a pop-up opened meanwhile, tick() sends the right event instead
-      Promise.resolve(p).catch(() => {}).then(() => { R.ad = null; R.lastAdAt = R.t; audioBack(); noBreak = false; if (!menuOpen()) send('start'); else noBreak = true; });
+      ask(ad, onStart => window.PokiSDK.commercialBreak(onStart), CONFIG.ads.wait.breakStart).then(() => { noBreak = false; if (!menuOpen()) send('start'); else noBreak = true; });
       return;
     }
     noBreak = false; send('start');
@@ -2587,8 +2613,8 @@ const Poki = (() => {
   function rewarded() {
     if (last === 'start') send('stop');      // gameplayStop -> rewardedBreak -> gameplayStart
     Sfx.setPaused(true);
-    let p; try { p = window.PokiSDK.rewardedBreak({ size: 'medium', onStart: () => Sfx.setPaused(true) }); } catch (e) { p = null; }
-    return Promise.resolve(p).catch(() => false).then(ok => { audioBack(); noBreak = true; return ok === true; });   // the caller clears R.ad; tick() then sends gameplayStart without a break
+    // the caller has set R.ad; it is cleared when the break is over, and tick() then sends gameplayStart without a break
+    return ask(R.ad, onStart => window.PokiSDK.rewardedBreak({ size: 'medium', onStart }), CONFIG.ads.wait.rewardStart, false).then(ok => { noBreak = true; return ok === true; });
   }
   return { init, watchLoading, tick, rewarded, get sdk() { return has(); }, get last() { return last; }, get loaded() { return loaded; } };
 })();
@@ -13249,9 +13275,26 @@ function save() {
   if (!S) return;   // not booted yet (PokiSDK.init still pending): never overwrite the stored save
   try { localStorage.setItem(CONFIG.save.key, JSON.stringify(S, (k, v) => (k[0] === '_' ? undefined : v))); } catch (e) { /* storage unavailable */ }
 }
+// A save that can't be read is never thrown away: neither a damaged one nor one that a bug of ours trips over.
+//  <key>-good: the save as it was at the last start that worked; the game goes on from there when the save itself is unreadable.
+//  <key>-kept: the unreadable save. A later version may be able to read it: then it comes back, unless the player has got
+//              further since. RESTART GAME removes both (resetGame).
+const saveKeys = () => { const k = CONFIG.save.key; return { now: k, good: k + '-good', kept: k + '-kept' }; };
 function load() {
+  const K = saveKeys(), get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del = k => { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } };
+  const merges = s => { try { return JSON.parse(s).merges || 0; } catch (e) { return -1; } };
+  const now = get(K.now), kept = get(K.kept);
+  if (kept && merges(kept) >= 0 && merges(kept) >= merges(now)) { const o = readSave(kept); if (o) { if (put(K.now, kept)) del(K.kept); return o; } }
+  if (!now) return null;
+  const o = readSave(now);
+  if (o) { put(K.good, now); return o; }
+  const good = get(K.good);
+  if (!kept || merges(now) > merges(kept)) { if (!put(K.kept, now)) { del(K.good); put(K.kept, now); } }   // no room for both: the newer one stays
+  return good ? readSave(good) : null;
+}
+function readSave(s) {
   try {
-    const s = localStorage.getItem(CONFIG.save.key); if (!s) return null;
     const o = JSON.parse(s); if (!o || o.v !== 6 || !Array.isArray(o.cities) || o.cities.length !== CONFIG.panels || !o.cities.every(c => Array.isArray(c.sq) && c.sq.length === CONFIG.squad.size)) return null;
     for (const c of o.cities) { initCityRuntime(c); if (!c.conquered && (!c.enc || !c.enc.length)) { S = o; genSegment(c); } c.decals = []; }
     for (const c of o.cities) for (const e of c.enc) { if (e.boss) fitBoss(e, c.w); setEncName(e, c); }   // older saves: re-fit bosses below the panel UI
@@ -13260,13 +13303,13 @@ function load() {
     if (o.laser.shots == null) o.laser.shots = 0;
     tutMigrate(o); mutSwitch(o); mgLoad(o);
     return o;
-  } catch (e) { return null; }
+  } catch (e) { console.error('This save could not be read (it is kept):', e); return null; }
 }
 // ---------- conquests: how often the world was conquered; outlives a new game and RESTART GAME ----------
 function conquests() { if (R.conquests == null) { let n = 0; try { n = parseInt(localStorage.getItem(CONFIG.save.conquestKey), 10) || 0; } catch (e) { /* storage unavailable */ } R.conquests = Math.max(0, n); } return R.conquests; }
 function addConquest() { R.conquests = conquests() + 1; try { localStorage.setItem(CONFIG.save.conquestKey, String(R.conquests)); } catch (e) { /* storage unavailable */ } }
-function resetGame() {
-  try { localStorage.removeItem(CONFIG.save.key); } catch (e) {}
+function resetGame(keep) {   // keep: a first start, or no readable save (boot2): what load() put aside stays
+  if (!keep) try { for (const k of Object.values(saveKeys())) localStorage.removeItem(k); } catch (e) { /* storage unavailable */ }
   S = newState(); S.cities = Array.from({ length: CONFIG.panels }, (_, i) => newCity(i));
   Object.assign(R, { fx: [], drag: null, ret: null, flies: [], dialog: null, ad: null, toast: null, popups: [], golden: null, bossOverlay: null,
     sticky: false, dex: false, laserTargeting: false, hint: null, syringe: false, spot: null, tutDelay: {}, alchHist: null, shortAvg: 0, brokeT: 0, clicks: [], labFx: { upT: 0, fromLab: 1 }, endT: null, compAppear: null, dexNotes: [], dexNew: false, spontT: 0, giftEnc: null, weakEnc: null, mineDecl: 0, createFlashT: 0 });
@@ -17000,7 +17043,7 @@ function dexClick(p) {
 // The simulated ad stands in only in the development build when the page has no Poki SDK.
 function drawAd() {
   const ad = R.ad; if (!ad) return;
-  if (ad.kind !== 'sim') { if (ad.kind === 'rewarded' || ad.started) dimAll('rgba(0,0,0,0.88)'); return; }
+  if (ad.kind !== 'sim') { if (ad.kind === 'rewarded' || ad.started) dimAll('rgba(0,0,0,0.88)'); if (ad.goOn) drawAdGoOn(); return; }
   dimAll('rgba(0,0,0,0.88)');
   const P = LAY.portrait;   // portrait: a narrower panel with the note on two lines and a bigger close button
   ovBegin('ad', P ? 460 : 620, 360);
@@ -17015,6 +17058,15 @@ function drawAd() {
   ctext(`${Math.ceil(ad.dur - ad.t)}`, 800, 500, 40, '#ffe66d', OL, 5);
   rr(800 - cw / 2, 540, cw, ch, 12); fs('#5a5a6a', 3); ctextFit(T('ui.ad.close'), 800, 540 + ch / 2 + 1, P ? 22 : 15, cw - 12, '#fff', null);
   R.adCancel = minTap({ x: 800 - cw / 2, y: 540, w: cw, h: ch }, OVT.ad ? OVT.ad.s : 1);
+  ovEnd();
+}
+
+// An ad that started but never ended (poki.js, ask): a play button lets the player go on.
+function drawAdGoOn() {
+  ovBegin('ad', 200, 200);
+  rr(740, 390, 120, 120, 26); fs('#ff9a1f', 5);
+  ctx.beginPath(); ctx.moveTo(782, 418); ctx.lineTo(782, 482); ctx.lineTo(832, 450); ctx.closePath(); fs('#fff', 4);
+  R.adCancel = minTap({ x: 740, y: 390, w: 120, h: 120 }, OVT.ad.s);
   ovEnd();
 }
 
@@ -18705,7 +18757,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !S || R.rotate) return;   // !S: not booted yet; R.rotate: "please rotate your phone" is showing
   const p = toLogical(e); R.ptr = p;
   // pop-ups, dialogs, the dex and the ad panel are drawn in their own frame (centred on 800, 450; scaled to fit a phone)
-  if (R.ad) { if (R.ad.kind === 'sim' && R.adCancel && inR(toOv('ad', p), R.adCancel)) finishAd(false); return; }   // no input during an ad
+  if (R.ad) { if ((R.ad.kind === 'sim' || R.ad.goOn) && R.adCancel && inR(toOv('ad', p), R.adCancel)) { if (R.ad.goOn) R.ad.goOn(); else finishAd(false); } return; }   // no input during an ad
   // a second finger while one drags is ignored (it used to start a second drag and leave the first monster hidden); a new
   // primary pointer means the drag's release was lost: the held monster goes back first
   if (R.drag) { if (!e.isPrimary && e.pointerId !== R.drag.pid) return; returnDrag(); R.drag = null; }
@@ -19080,7 +19132,7 @@ function boot() {
 }
 function boot2() {
   S = load();
-  if (!S) { resetGame(); setTimeout(() => hint('create', T('main.welcome'), null, 7), 600); }
+  if (!S) { resetGame(true); setTimeout(() => hint('create', T('main.welcome'), null, 7), 600); }
   else setTimeout(() => say(T('main.welcomeBack'), 3), 500);
   if (WorldArt.prewarm) for (const c of S.cities) WorldArt.prewarm(c.w, c.city);
   if (CONFIG.dev && /[?&]dev\b/.test(location.search)) Dev.toggle();
