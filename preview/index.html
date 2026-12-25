@@ -1604,7 +1604,7 @@ const CONFIG = {
     enabled: true,
     dur: 60,                 // s a mutation lasts
     frac: 0.75,              // a mutant's damage: this far of the way to the next level's
-    chargeSec: 240,          // s until the box is full by itself (it waits while any mutation runs)
+    chargeSec: 240,          // s until the box is full by itself (it waits while a mutation from the box runs)
     adCharge: 1 / 3,         // what one video adds
     warnSec: 8,              // the timer turns orange and pulses for the last seconds
     // spontaneous mutations: now and then a monster fighting in the city, of the highest level the player has now, mutates
@@ -12983,7 +12983,7 @@ function newState() {
     laser: { lv: 0, charge: 0, shots: 0, research: 0, boosted: false },
     golden: { timer: CONFIG.golden.first },
     // mutagen box: on = it has appeared (mutagen.js: the gift); brew = seconds charged so far; ready = a dose is waiting
-    // (a monster's own mutation: m.mgT = seconds left)
+    // (a monster's own mutation: m.mgT = seconds left, m.mgSp = 1 when it came by itself)
     mutagen: { on: false, brew: 0, ready: false },
     spont: newSpont(),
     bossOfferCd: 0, activeTime: 0, playTime: 0, tut: {}, tutV: 3, created: 0, made: 0, merges: 0,
@@ -14295,7 +14295,7 @@ function update(dt) {
 //  The player takes the syringe from the mutagen box and picks a monster fighting in the city: for tempMut.dur seconds it
 //  is a mutant (about 75% of the way to the next level's strength), then it turns back. One mutant form per monster. A merge,
 //  a lab upgrade and a reload keep the time that is left (m.mgT, seconds, saved with the monster). It stacks with Berserk.
-//  The box charges by itself (paused while any mutation runs) or by a third per video, and waits when it is full. It first
+//  The box charges by itself (paused while a mutation from the box runs, not during a spontaneous one) or by a third per video, and waits when it is full. It first
 //  appears, full, as a gift at a tougher boss (mgGiftCheck).
 //  Now and then a monster also mutates by itself (tempMut.spont, spontCheck): the first time early, with a pop-up (before the
 //  gift), later ones with a big burst and a line from the doctor. Every mutant level seen goes into the Monster-dex (mgDiscover).
@@ -14307,6 +14307,8 @@ function update(dt) {
 const MG_COL = '#5dff3a', MG_COL2 = '#3dffb0';
 const mutated = m => !!m && m.mgT > 0 && mgOn();
 const anyMutated = () => mgOn() && allMonsters().some(mutated);
+const mgHolds = m => mutated(m) && !m.mgSp;                             // a mutation from the box: only these pause its charging (m.mgSp = 1: spontaneous)
+const mgPaused = () => mgOn() && allMonsters().some(mgHolds);
 const mgWild = m => mutated(m) && m.bz > 0;                              // mutant + Berserk
 const squadWild = c => squadOf(c).some(mgWild);
 const lookOf = m => m.mut || (mutated(m) ? MG_FORM : 0);                 // the form a monster is drawn in
@@ -14323,7 +14325,7 @@ const mgFrac = () => S.mutagen.ready ? 1 : clamp(S.mutagen.brew / CONFIG.tempMut
 function mgUpdate(dt) {
   let run = false;
   for (const m of allMonsters()) {
-    if (m.mgT > 0) { m.mgT -= dt; if (m.mgT <= 0) mgEnd(m); else run = true; }
+    if (m.mgT > 0) { m.mgT -= dt; if (m.mgT <= 0) mgEnd(m); else if (mgHolds(m)) run = true; }
     if (mutated(m) && !S.dex.mg.includes(m.lv)) mgDiscover(m.lv);   // however it came about: spontaneous, injected, merged or lifted
     const g = mgWild(m) ? 1 : 0; m._gk = clamp((m._gk || 0) + (g ? dt : -dt) / 0.35, 0, 1);
   }
@@ -14341,7 +14343,7 @@ function mgClickBox() {
     const pc = Math.round(C.adCharge * 100), min = Math.max(1, Math.ceil((C.chargeSec - g.brew) / 60));
     openDialog({ title: T('mg.box.title', { pct: Math.floor(mgFrac() * 100) }),
       lines: [T('mg.box.line', { n: C.dur })],
-      small: [anyMutated() ? T('mg.box.paused', { pc }) : T('mg.box.ready', { n: min, min, pc })],
+      small: [mgPaused() ? T('mg.box.paused', { pc }) : T('mg.box.ready', { n: min, min, pc })],
       preview: (x, y) => drawSecPic('m', x, y - 24, LAY.portrait ? 104 / MUTAGEN.w : 0.62, { frac: mgFrac(), ready: false }),
       buttons: [{ label: T('sim.mg.btn', { pc }), ad: true, action: () => requestAd('mutagen', () => chargeMutagen('ad')) }, { label: T('sim.btn.close') }] });
     return;
@@ -14369,7 +14371,7 @@ function mgInject(m) {
   mgStart(m);
 }
 function mgStart(m, big = false) {   // big: a spontaneous one, which nobody was expecting
-  m.mgT = CONFIG.tempMut.dur; m._pop = R.t;
+  m.mgT = CONFIG.tempMut.dur; m._pop = R.t; if (big) m.mgSp = 1; else delete m.mgSp;
   const p = monScreenPos(m), w = cityOf(m);
   mgBurst(p.x, p.y, big ? 1.6 : 1);
   comicFit(R.fx, T('sim.mutation'), p.x, p.y - (big ? 90 : 70), big ? 76 : 44, { life: big ? 2 : 1.3, bcol: '#2fae1f', col: '#fff' });
@@ -14384,9 +14386,9 @@ function mgBurst(x, y, k) {
   for (let i = 0; i < 16 * k; i++) { const a = rand(0, 6.28), sp = rand(160, 340) * k; spawn(R.fx, { type: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: rand(7, 12), life: 0.7, drag: 3, col: pick([MG_COL, MG_COL2, '#fff']) }); }
 }
 // The monster made by a merge keeps the mutation, with the longer of the two times left.
-function mgMerge(nm, a, b) { const t = Math.max(mutated(a) ? a.mgT : 0, mutated(b) ? b.mgT : 0); if (t > 0) nm.mgT = t; }
+function mgMerge(nm, a, b) { const m = [a, b].filter(mutated).sort((x, y) => y.mgT - x.mgT)[0]; if (m) { nm.mgT = m.mgT; if (m.mgSp) nm.mgSp = 1; } }
 function mgEnd(m) {   // back to normal: a small puff, no pop-up
-  delete m.mgT;
+  delete m.mgT; delete m.mgSp;
   const p = monScreenPos(m);
   spawn(R.fx, { type: 'ring', x: p.x, y: p.y, size: 80, life: 0.45, col: MG_COL });
   for (let k = 0; k < 7; k++) spawn(R.fx, { type: 'bubble', x: p.x + rand(-34, 34), y: p.y + rand(-20, 30), vy: -rand(50, 120), size: rand(3, 7), life: 0.8, col: 'rgba(120,255,140,0.7)' });
@@ -14396,7 +14398,7 @@ function mgEnd(m) {   // back to normal: a small puff, no pop-up
 // A loaded save: drop broken values; a save from before this feature (or one whose gift hasn't come yet) starts without a box.
 function mgLoad(o) {
   if (!mgOn()) return;
-  for (const m of [...(o.vats || []), ...o.cities.flatMap(c => c.sq)]) if (m && m.mgT != null) { m.mgT = Math.min(CONFIG.tempMut.dur, +m.mgT || 0); if (!(m.mgT > 0)) delete m.mgT; }
+  for (const m of [...(o.vats || []), ...o.cities.flatMap(c => c.sq)]) if (m && m.mgT != null) { m.mgT = Math.min(CONFIG.tempMut.dur, +m.mgT || 0); if (!(m.mgT > 0)) { delete m.mgT; delete m.mgSp; } }
   if (!o.tut.mgGift || !o.mutagen) o.mutagen = { on: false, brew: 0, ready: false };
   if (!Array.isArray(o.dex.mg)) o.dex.mg = [];
   if (!o.spont) {   // a save from before the spontaneous mutations; with the box already there, their introduction is over
@@ -16050,7 +16052,7 @@ function secLaser(r, st) {   // st: charge 0..1, shots, color, armed
 }
 // live state of each section
 function mutagenShown() { const real = mutagenFrac(); R.mgShow = R.mgShow == null || real < R.mgShow - 0.01 ? real : R.mgShow + (real - R.mgShow) * 0.12; return R.mgShow; }   // the vial eases up when a charge lands
-const liveMut = () => ({ frac: mutagenShown(), ready: S.mutagen.ready, syringe: R.syringe, paused: !S.mutagen.ready && anyMutated() });
+const liveMut = () => ({ frac: mutagenShown(), ready: S.mutagen.ready, syringe: R.syringe, paused: !S.mutagen.ready && mgPaused() });
 const liveInv = () => { const ms = compMilestone(); return { parts: ms ? S.comp.parts : 3, ready: !!ms && S.comp.parts >= 3, done: !ms, live: true }; };
 const liveLaser = () => ({ charge: S.laser.charge, shots: S.laser.shots, color: LZ().color, armed: R.laserTargeting });
 // the section painters for the current layout (portrait windows are wide and short: layout.js)
