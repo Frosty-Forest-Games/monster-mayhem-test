@@ -675,6 +675,8 @@ STR.ru = {
   'sim.lucky': 'УДАЧНЫЙ ОПЫТ!',            // a monster came out one level higher than usual
   'sim.mutation': 'МУТАЦИЯ!',
   'sim.xCoins': 'МОНЕТЫ ×{mult}!',              // coin multiplier
+  'sim.hardBoss': 'ОЙ-ОЙ!',
+  'sim.hardBoss2': 'БОЛЬШОЙ БОСС — БОЛЬШАЯ ДОБЫЧА!',
   'sim.bossDown': 'БОСС УНИЧТОЖЕН!',
   'sim.cityWon': 'ГОРОД ЗАХВАЧЕН!',
   'sim.worldWon': 'МИР ЗАХВАЧЕН!',

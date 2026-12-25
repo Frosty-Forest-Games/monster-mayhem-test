@@ -651,6 +651,8 @@ STR.de = {
   'sim.lucky': 'GLÜCKSEXPERIMENT!',
   'sim.mutation': 'MUTATION!',
   'sim.xCoins': '×{mult} MÜNZEN!',
+  'sim.hardBoss': 'OH-OH!',
+  'sim.hardBoss2': 'DICKER BOSS, FETTE BEUTE!',
   'sim.bossDown': 'BOSS ZERSTÖRT!',
   'sim.cityWon': 'STADT EROBERT!',
   'sim.worldWon': 'WELT EROBERT!',

@@ -675,6 +675,8 @@ STR.uk = {
   'sim.lucky': 'ВДАЛИЙ ДОСЛІД!',            // a monster came out one level higher than usual
   'sim.mutation': 'МУТАЦІЯ!',
   'sim.xCoins': 'МОНЕТИ ×{mult}!',              // coin multiplier
+  'sim.hardBoss': 'ОЙ-ОЙ!',
+  'sim.hardBoss2': 'ВЕЛИКИЙ БОС — ВЕЛИКА ЗДОБИЧ!',
   'sim.bossDown': 'БОСА ЗНИЩЕНО!',
   'sim.cityWon': 'МІСТО ПІДКОРЕНО!',
   'sim.worldWon': 'СВІТ ПІДКОРЕНО!',

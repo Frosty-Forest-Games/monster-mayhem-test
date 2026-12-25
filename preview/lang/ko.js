@@ -657,6 +657,8 @@ STR.ko = {
   'sim.lucky': '운 좋은 실험!',
   'sim.mutation': '돌연변이!',
   'sim.xCoins': '코인 ×{mult}!',
+  'sim.hardBoss': '어이쿠!',
+  'sim.hardBoss2': '센 보스, 큰 보상!',
   'sim.bossDown': '보스 격파!',
   'sim.cityWon': '도시 정복!',
   'sim.worldWon': '월드 정복!',
