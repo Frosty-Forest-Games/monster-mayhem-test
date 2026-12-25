@@ -1846,9 +1846,9 @@ const CONFIG = {
   // ---- Rewarded ads (spec §20) — simulated during development ----
   // simWithoutSdk: show the simulated ad when the Poki SDK is missing even in a public build. Only for test pages that can't
   // load Poki's CDN (the claude.ai test link); never for the build that goes to Poki (no reward when ads are blocked).
-  // wait (s): Poki may never answer (poki.js, ask): go on without an ad that hasn't started by breakStart / rewardStart;
+  // wait (s): Poki may never answer (poki.js): start the game without it after init; go on without an ad that hasn't started by breakStart / rewardStart;
   // stuck: an ad that started but hasn't ended by then gets a button to go on
-  ads: { simDuration: 2.5, quietAfter: 30, simWithoutSdk: true, wait: { breakStart: 10, rewardStart: 20, stuck: 90 } },
+  ads: { simDuration: 2.5, quietAfter: 30, simWithoutSdk: true, wait: { init: 3, breakStart: 10, rewardStart: 20, stuck: 90 } },
 
   // NOT IN SPEC — added to prevent a soft-lock: Create only makes current-lab-level monsters, so leftover
   // lower-level singletons could otherwise clog the 9 vats forever. While dragging, CREATE becomes a recycle chute.
@@ -2520,6 +2520,8 @@ const Music = (() => {
 //
 //  * Boot: PokiSDK.init(); the game starts in both .then and .catch (an ad blocker makes init reject).
 //    Without the SDK at all (offline, or a page that blocks the CDN), the game starts at once.
+//    If only the first of the SDK's two files arrives, init() never answers: the game starts without it after
+//    CONFIG.ads.wait.init, and asks for no ads until it does answer (ready).
 //  * gameLoadingFinished(): once the built-in monster pictures have decoded and the bundled fonts have loaded.
 //  * gameplayStart / gameplayStop are never called directly by game code. Poki.tick() runs every frame and compares
 //    what the player is doing now with the last event sent:
@@ -2543,6 +2545,7 @@ const Poki = (() => {
   let last = null;          // the last gameplay event sent: null (none yet) | 'start' | 'stop'
   let input = false;        // the player has clicked, tapped or pressed a key
   let loaded = false;       // gameLoadingFinished() sent
+  let ready = false;        // init() has answered (yes or no): only now does the SDK answer calls for ads
   let noBreak = false;      // the next return to gameplay skips the commercialBreak (right after a rewarded break)
   const call = (fn, ...a) => { try { return window.PokiSDK[fn](...a); } catch (e) { console.warn('Poki ' + fn, e); } };
 
@@ -2552,7 +2555,9 @@ const Poki = (() => {
   function init(boot) {
     let booted = false; const go = () => { if (!booted) { booted = true; boot(); } };
     if (!has()) { go(); return; }
-    try { window.PokiSDK.init().then(go).catch(go); } catch (e) { go(); }
+    const answered = () => { ready = true; go(); };
+    try { window.PokiSDK.init().then(answered, answered); } catch (e) { answered(); }
+    setTimeout(go, CONFIG.ads.wait.init * 1000);   // never wait for ever
   }
   // gameLoadingFinished once the first pictures and the fonts are ready (never waits more than 4 s for the fonts)
   function watchLoading() {
@@ -2598,7 +2603,7 @@ const Poki = (() => {
     if (want === last) return;
     if (want === 'stop') { if (last === 'start') send('stop'); return; }   // nothing to stop before the first start (a first tap that opens a pop-up)
     // back to gameplay: after a pop-up/menu/pause closed, an interstitial may play first
-    if (last === 'stop' && !noBreak && has()) {
+    if (last === 'stop' && !noBreak && has() && ready) {
       const ad = R.ad = { kind: 'break', started: false };
       // gameplayStart the moment the break ends (not on the next frame: a slow or hidden frame must never leave the
       // game playing after a "stop"); if a pop-up opened meanwhile, tick() sends the right event instead
@@ -2611,6 +2616,7 @@ const Poki = (() => {
   // Rewarded break. Resolves true only when the player watched it (Poki), false otherwise (no reward).
   // Without the SDK at all: see requestAd in sim.js (no reward in the public build, a simulated ad in development).
   function rewarded() {
+    if (!ready) return Promise.resolve(false);   // nobody would answer
     if (last === 'start') send('stop');      // gameplayStop -> rewardedBreak -> gameplayStart
     Sfx.setPaused(true);
     // the caller has set R.ad; it is cleared when the break is over, and tick() then sends gameplayStart without a break
