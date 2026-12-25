@@ -730,9 +730,12 @@ STR.fr = {
   'sim.mg.btn': '+{pc} % MAINTENANT',
 
   // temporary mutations (src/mutagen.js). "City" is where the squad fights; the syringe is taken from the mutagen box
+  'mg.first.head': 'Une mutation temporaire spontanée s’est produite !',
+  'mg.first.line': 'Ton monstre est bien plus fort pendant un court moment. Fusionne-le : la mutation reste !',
+  'mg.say.1': 'Il a muté tout seul !', 'mg.say.2': 'Oh ! Un mutant surprise !', 'mg.say.3': 'Je n’y ai même pas touché !',
   'mg.gift.title': 'UN CADEAU : DU MUTAGÈNE !',
-  'mg.gift.body': 'Prends la seringue et choisis un monstre en ville : il devient un mutant surpuissant pendant {n} secondes !',
-  'mg.gift.merge': 'Fusionne-le : la mutation reste !',
+  'mg.gift.body': 'Maintenant, tu peux faire muter un monstre quand tu veux ! Prends la seringue et choisis un monstre en ville.',
+  'mg.gift.refill': 'Ensuite, la boîte se remplit à nouveau peu à peu.',
   'mg.box.title': 'MUTAGÈNE EN CHARGE : {pct} %',
   'mg.box.line': 'Une fois la boîte pleine, tu peux changer un monstre en ville en mutant surpuissant pendant {n} secondes.',
   'mg.box.ready': 'Pleine dans {min} min. Ou regarde une vidéo pour +{pc} % tout de suite !',
@@ -740,6 +743,10 @@ STR.fr = {
   'mg.tip': 'Choisis un monstre en ville !',
   'mg.cityOnly': 'SEULEMENT LES MONSTRES EN VILLE !',
   'mg.noMonster': 'ENVOIE UN MONSTRE EN VILLE !',
+  'mg.dex.title': 'MUTANTS',
+  'mg.dex.level': 'NIVEAU {lv} · MUTANT',
+  'mg.dex.text': 'Bien plus fort que d’habitude pendant {n} secondes, puis il redevient normal. Fusionne-le : la mutation reste.',
+  'mg.dex.added': 'Nouveau mutant ajouté au Monstro-dex !',
 
   'sim.lz.title': 'Laser Apocalypse',
   'sim.lz.watch': 'VOIR PUB : +{pct} % CHARGE',

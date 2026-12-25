@@ -746,9 +746,12 @@ STR.ko = {
   'sim.mg.btn': '지금 +{pc}%',
 
   // temporary mutations (src/mutagen.js). "City" is where the squad fights; the syringe is taken from the mutagen box
+  'mg.first.head': '일시적인 돌연변이가 저절로 일어났습니다!',
+  'mg.first.line': '몬스터가 잠시 동안 훨씬 강해집니다. 합쳐도 돌연변이가 유지됩니다!',
+  'mg.say.1': '저절로 변이했다!', 'mg.say.2': '오! 깜짝 돌연변이!', 'mg.say.3': '난 건드리지도 않았어!',
   'mg.gift.title': '선물: 돌연변이 약!',
-  'mg.gift.body': '주사기를 들고 도시의 몬스터를 고르세요. {n}초 동안 초강력 돌연변이로 변합니다!',
-  'mg.gift.merge': '합쳐도 돌연변이가 유지됩니다!',
+  'mg.gift.body': '이제 원할 때 몬스터를 돌연변이로 만들 수 있습니다! 주사기를 들고 도시의 몬스터를 고르세요.',
+  'mg.gift.refill': '사용한 뒤에는 상자가 천천히 다시 채워집니다.',
   'mg.box.title': '돌연변이 약 충전 중: {pct}%',
   'mg.box.line': '가득 차면 도시의 몬스터를 {n}초 동안 초강력 돌연변이로 바꿀 수 있습니다.',
   'mg.box.ready': '{min}분 후 충전 완료. 지금 영상을 보면 +{pc}%!',
@@ -756,6 +759,10 @@ STR.ko = {
   'mg.tip': '도시의 몬스터를 고르세요!',
   'mg.cityOnly': '도시의 몬스터만 가능!',
   'mg.noMonster': '도시로 몬스터를 보내세요!',
+  'mg.dex.title': '돌연변이',
+  'mg.dex.level': '레벨 {lv} · 돌연변이',
+  'mg.dex.text': '{n}초 동안 평소보다 훨씬 강해졌다가 원래대로 돌아옵니다. 합쳐도 돌연변이가 유지됩니다.',
+  'mg.dex.added': '새 돌연변이가 몬스터 도감에 추가됨!',
 
   // Doomsday Laser panel
   'sim.lz.title': '종말 레이저',

@@ -729,9 +729,12 @@ STR.zh = {
   'sim.mg.btn': '立即+{pc}%',
 
   // temporary mutations (src/mutagen.js). "City" is where the squad fights; the syringe is taken from the mutagen box
+  'mg.first.head': '发生了一次自发的临时突变！',
+  'mg.first.line': '你的怪兽会在短时间内变得更强。合成后突变也会保留！',
+  'mg.say.1': '它自己突变了！', 'mg.say.2': '哦！惊喜突变体！', 'mg.say.3': '我碰都没碰它！',
   'mg.gift.title': '礼物：突变剂！',
-  'mg.gift.body': '拿起针管，选一只城市里的怪兽：它会变成超强突变体，持续{n}秒！',
-  'mg.gift.merge': '合成后突变也会保留！',
+  'mg.gift.body': '现在你可以随时让怪兽突变！拿起针管，选一只城市里的怪兽。',
+  'mg.gift.refill': '用完后，盒子会慢慢重新充满。',
   'mg.box.title': '突变剂充能中：{pct}%',
   'mg.box.line': '充满后，可以把城市里的一只怪兽变成超强突变体，持续{n}秒。',
   'mg.box.ready': '{min}分钟后充满。或者现在看视频+{pc}%！',
@@ -739,6 +742,10 @@ STR.zh = {
   'mg.tip': '选择城市里的一只怪兽！',
   'mg.cityOnly': '只能选城市里的怪兽！',
   'mg.noMonster': '先派一只怪兽去城市！',
+  'mg.dex.title': '突变体',
+  'mg.dex.level': '{lv}级 · 突变体',
+  'mg.dex.text': '在{n}秒内比平时强得多，之后会变回原样。合成后突变也会保留。',
+  'mg.dex.added': '新突变体已加入怪兽图鉴！',
 
   'sim.lz.title': '末日激光',
   'sim.lz.watch': '看广告：+{pct}%充能',

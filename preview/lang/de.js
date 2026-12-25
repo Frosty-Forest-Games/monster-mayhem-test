@@ -733,9 +733,12 @@ STR.de = {
   'sim.mg.btn': '+{pc} % SOFORT',
 
   // temporary mutations (src/mutagen.js). "City" is where the squad fights; the syringe is taken from the mutagen box
+  'mg.first.head': 'Eine spontane, vorübergehende Mutation ist passiert!',
+  'mg.first.line': 'Dein Monster ist für kurze Zeit viel stärker. Beim Fusionieren bleibt die Mutation!',
+  'mg.say.1': 'Es ist von selbst mutiert!', 'mg.say.2': 'Oh! Ein Überraschungsmutant!', 'mg.say.3': 'Ich hab’s nicht mal berührt!',
   'mg.gift.title': 'EIN GESCHENK: MUTAGEN!',
-  'mg.gift.body': 'Nimm die Spritze und wähl ein Monster in der Stadt: Es wird {n} Sekunden lang zum superstarken Mutanten!',
-  'mg.gift.merge': 'Beim Fusionieren bleibt die Mutation!',
+  'mg.gift.body': 'Jetzt kannst du ein Monster mutieren, wann immer du willst! Nimm die Spritze und wähl ein Monster in der Stadt.',
+  'mg.gift.refill': 'Danach füllt sich die Box langsam wieder auf.',
   'mg.box.title': 'MUTAGEN LÄDT: {pct} %',
   'mg.box.line': 'Ist die Box voll, machst du ein Monster in der Stadt {n} Sekunden lang zum superstarken Mutanten.',
   'mg.box.ready': 'Voll in {min} Min. Oder schau ein Video für +{pc} % sofort!',
@@ -743,6 +746,10 @@ STR.de = {
   'mg.tip': 'Wähl ein Monster in der Stadt!',
   'mg.cityOnly': 'NUR MONSTER IN DER STADT!',
   'mg.noMonster': 'SCHICK EIN MONSTER IN DIE STADT!',
+  'mg.dex.title': 'MUTANTEN',
+  'mg.dex.level': 'STUFE {lv} · MUTANT',
+  'mg.dex.text': '{n} Sekunden lang viel stärker als sonst, dann verwandelt es sich zurück. Beim Fusionieren bleibt die Mutation.',
+  'mg.dex.added': 'Neuer Mutant: ab ins Monster-Dex!',
 
   'sim.lz.title': 'Todeslaser',
   'sim.lz.watch': 'VIDEO: +{pct} % LADUNG',

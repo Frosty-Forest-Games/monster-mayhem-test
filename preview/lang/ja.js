@@ -729,9 +729,12 @@ STR.ja = {
   'sim.mg.btn': '今すぐ+{pc}%',
 
   // temporary mutations (src/mutagen.js). "City" is where the squad fights; the syringe is taken from the mutagen box
+  'mg.first.head': '一時的な突然変異が自然に起きた！',
+  'mg.first.line': 'モンスターが少しの間とても強くなる。合体しても変異はそのまま！',
+  'mg.say.1': '勝手に変異したぞ！', 'mg.say.2': 'おお！びっくり変異だ！', 'mg.say.3': 'さわってもいないのに！',
   'mg.gift.title': 'プレゼント：変異薬！',
-  'mg.gift.body': '注射器を取って、街のモンスターを選ぼう。{n}秒間、超強力なミュータントに変身するぞ！',
-  'mg.gift.merge': '合体しても変異はそのまま！',
+  'mg.gift.body': 'これからは、いつでもモンスターを変異させられる！注射器を取って、街のモンスターを選ぼう。',
+  'mg.gift.refill': '使ったあとは、箱が少しずつまたたまるぞ。',
   'mg.box.title': '変異薬チャージ中：{pct}%',
   'mg.box.line': '満タンになると、街のモンスターを{n}秒間、超強力なミュータントに変身させられる。',
   'mg.box.ready': 'あと{min}分で満タン。今すぐ動画を見れば+{pc}%！',
@@ -739,6 +742,10 @@ STR.ja = {
   'mg.tip': '街のモンスターを選ぼう！',
   'mg.cityOnly': '街のモンスターだけ！',
   'mg.noMonster': '街にモンスターを送ろう！',
+  'mg.dex.title': 'ミュータント',
+  'mg.dex.level': 'レベル{lv} · ミュータント',
+  'mg.dex.text': '{n}秒間、いつもよりずっと強くなり、そのあと元に戻る。合体しても変異はそのまま。',
+  'mg.dex.added': '新しいミュータントを図鑑に追加！',
 
   'sim.lz.title': '終末レーザー',
   'sim.lz.watch': '広告でチャージ+{pct}%',

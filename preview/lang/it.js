@@ -730,9 +730,12 @@ STR.it = {
   'sim.mg.btn': '+{pc}% SUBITO',
 
   // temporary mutations (src/mutagen.js). "City" is where the squad fights; the syringe is taken from the mutagen box
+  'mg.first.head': 'È avvenuta una mutazione temporanea spontanea!',
+  'mg.first.line': 'Il tuo mostro è molto più forte per un breve periodo. Fondilo: la mutazione resta!',
+  'mg.say.1': 'È mutato tutto da solo!', 'mg.say.2': 'Oh! Un mutante a sorpresa!', 'mg.say.3': 'Non l’ho neanche toccato!',
   'mg.gift.title': 'UN REGALO: MUTAGENO!',
-  'mg.gift.body': 'Prendi la siringa e scegli un mostro in città: diventa un mutante fortissimo per {n} secondi!',
-  'mg.gift.merge': 'Fondilo: la mutazione resta!',
+  'mg.gift.body': 'Ora puoi far mutare un mostro quando vuoi! Prendi la siringa e scegli un mostro in città.',
+  'mg.gift.refill': 'Poi la scatola si riempie di nuovo, piano piano.',
   'mg.box.title': 'MUTAGENO IN CARICA: {pct}%',
   'mg.box.line': 'Quando è piena, puoi trasformare un mostro in città in un mutante fortissimo per {n} secondi.',
   'mg.box.ready': 'Piena tra {min} min. Oppure guarda un video per +{pc}% subito!',
@@ -740,6 +743,10 @@ STR.it = {
   'mg.tip': 'Scegli un mostro in città!',
   'mg.cityOnly': 'SOLO MOSTRI IN CITTÀ!',
   'mg.noMonster': 'MANDA UN MOSTRO IN CITTÀ!',
+  'mg.dex.title': 'MUTANTI',
+  'mg.dex.level': 'LIVELLO {lv} · MUTANTE',
+  'mg.dex.text': 'Molto più forte del solito per {n} secondi, poi torna normale. Fondilo: la mutazione resta.',
+  'mg.dex.added': 'Nuovo mutante aggiunto al Mostro-dex!',
 
   'sim.lz.title': 'Laser Apocalisse',
   'sim.lz.watch': 'GUARDA: +{pct}% CARICA',

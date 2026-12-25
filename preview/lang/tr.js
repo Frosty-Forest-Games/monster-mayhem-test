@@ -746,9 +746,12 @@ STR.tr = {
   'sim.mg.btn': 'ŞİMDİ +%{pc}',
 
   // temporary mutations (src/mutagen.js). "City" is where the squad fights; the syringe is taken from the mutagen box
+  'mg.first.head': 'Kendiliğinden, geçici bir mutasyon oldu!',
+  'mg.first.line': 'Canavarın kısa bir süre çok daha güçlü. Birleştirirsen mutasyon kalır!',
+  'mg.say.1': 'Kendi kendine mutasyona uğradı!', 'mg.say.2': 'Aa! Sürpriz bir mutant!', 'mg.say.3': 'Ona dokunmadım bile!',
   'mg.gift.title': 'BİR HEDİYE: MUTAJEN!',
-  'mg.gift.body': 'Şırıngayı al ve şehirdeki bir canavarı seç: {n} saniyeliğine süper güçlü bir mutanta dönüşsün!',
-  'mg.gift.merge': 'Birleştirirsen mutasyon kalır!',
+  'mg.gift.body': 'Artık istediğin zaman bir canavarı mutasyona uğratabilirsin! Şırıngayı al ve şehirdeki bir canavarı seç.',
+  'mg.gift.refill': 'Sonra kutu yavaş yavaş yeniden dolar.',
   'mg.box.title': 'MUTAJEN DOLUYOR: %{pct}',
   'mg.box.line': 'Kutu dolunca şehirdeki bir canavarı {n} saniyeliğine süper güçlü bir mutanta dönüştürebilirsin.',
   'mg.box.ready': '{min} dk sonra dolar. Ya da şimdi video izle, +%{pc}!',
@@ -756,6 +759,10 @@ STR.tr = {
   'mg.tip': 'Şehirdeki bir canavarı seç!',
   'mg.cityOnly': 'SADECE ŞEHİRDEKİ CANAVARLAR!',
   'mg.noMonster': 'ŞEHRE BİR CANAVAR GÖNDER!',
+  'mg.dex.title': 'MUTANTLAR',
+  'mg.dex.level': 'SEVİYE {lv} · MUTANT',
+  'mg.dex.text': '{n} saniye boyunca normalden çok daha güçlü, sonra eski hâline döner. Birleştirirsen mutasyon kalır.',
+  'mg.dex.added': 'Yeni mutant Canavar-dex’e eklendi!',
 
   // Doomsday Laser panel
   'sim.lz.title': 'Kıyamet Lazeri',

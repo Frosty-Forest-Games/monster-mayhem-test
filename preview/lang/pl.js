@@ -732,9 +732,12 @@ STR.pl = {
   'sim.mg.btn': '+{pc}% TERAZ',
 
   // temporary mutations (src/mutagen.js). "City" is where the squad fights; the syringe is taken from the mutagen box
+  'mg.first.head': 'Zaszła samoistna, tymczasowa mutacja!',
+  'mg.first.line': 'Twój potwór przez krótki czas jest dużo silniejszy. Połącz go, a mutacja zostanie!',
+  'mg.say.1': 'Sam zmutował!', 'mg.say.2': 'Och! Mutant niespodzianka!', 'mg.say.3': 'Nawet go nie dotknąłem!',
   'mg.gift.title': 'PREZENT: MUTAGEN!',
-  'mg.gift.body': 'Weź strzykawkę i wybierz potwora w mieście: na {n} sekund stanie się supersilnym mutantem!',
-  'mg.gift.merge': 'Połącz go, a mutacja zostanie!',
+  'mg.gift.body': 'Teraz możesz mutować potwora, kiedy chcesz! Weź strzykawkę i wybierz potwora w mieście.',
+  'mg.gift.refill': 'Potem pudełko powoli napełni się znowu.',
   'mg.box.title': 'MUTAGEN SIĘ ŁADUJE: {pct}%',
   'mg.box.line': 'Gdy pudełko się napełni, zmienisz potwora w mieście w supersilnego mutanta na {n} sekund.',
   'mg.box.ready': 'Pełne za {min} min. Albo obejrzyj filmik i weź +{pc}% od razu!',
@@ -742,6 +745,10 @@ STR.pl = {
   'mg.tip': 'Wybierz potwora w mieście!',
   'mg.cityOnly': 'TYLKO POTWORY W MIEŚCIE!',
   'mg.noMonster': 'WYŚLIJ POTWORA DO MIASTA!',
+  'mg.dex.title': 'MUTANTY',
+  'mg.dex.level': 'POZIOM {lv} · MUTANT',
+  'mg.dex.text': 'Przez {n} sekund dużo silniejszy niż zwykle, potem wraca do siebie. Połącz go, a mutacja zostanie.',
+  'mg.dex.added': 'Nowy mutant w Potwordeksie!',
 
   'sim.lz.title': 'Laser Zagłady',
   'sim.lz.watch': 'REKLAMA: +{pct}% ŁADUNKU',
